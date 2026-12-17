@@ -1,3 +1,6 @@
+from io import BytesIO
+from PIL import Image
+from starlette.concurrency import run_in_threadpool
 import hashlib
 import hmac
 import json
@@ -96,10 +99,9 @@ async def rpc(uid, op, p=None):
 async def guard(req: Request, call_next):
     try:
         if req.method == "POST":
-            if (
-                not req.headers.get("content-length", "").isdigit()
-                or int(req.headers["content-length"]) > 65536
-            ):
+            if not req.headers.get("content-length", "").isdigit() or int(
+                req.headers["content-length"]
+            ) > (8388608 if req.url.path == "/upload" else 65536):
                 return Response(status_code=413)
             if req.url.path != "/hook" and req.headers.get("origin") != env["APP_URL"]:
                 return Response(status_code=403)
@@ -214,8 +216,7 @@ async def roblox(url, data=None):
     return r.json()
 
 
-@app.post("/api/{op}")
-async def api(op: str, req: Request, body: Input):
+async def identity(req: Request):
     raw = req.headers.get("x-telegram")
     if raw:
         try:
@@ -230,6 +231,75 @@ async def api(op: str, req: Request, body: Input):
         if uid <= 0:
             raise HTTPException(401, "Войдите через Telegram")
     await limit(f"user:{uid}", 60, 60)
+    return uid
+
+
+def sanitize(data):
+    try:
+        with Image.open(BytesIO(data), formats=["JPEG", "PNG", "WEBP"]) as img:
+            if img.width * img.height > 12000000:
+                raise ValueError
+            out = BytesIO()
+            img.convert("RGB").save(out, "JPEG", quality=88)
+            return out.getvalue()
+    except (ValueError, OSError, Image.DecompressionBombError):
+        raise HTTPException(400, "Проверьте изображение, максимум 12 Мп")
+
+
+def storage_headers():
+    k = env["SUPABASE_SERVICE_ROLE_KEY"]
+    return {"apikey": k, "Authorization": "Bearer " + k}
+
+
+@app.post("/upload")
+async def upload(req: Request):
+    uid = await identity(req)
+    await limit(f"uploads:{uid}", 10, 600)
+    if not (await rpc(uid, "state")).get("me"):
+        raise HTTPException(403)
+    data = await run_in_threadpool(sanitize, await req.body())
+    path = f"{uid}/" + secrets.token_hex(18) + ".jpg"
+    r = await http.post(
+        env["SUPABASE_URL"].rstrip("/") + "/storage/v1/object/eh-evidence/" + path,
+        content=data,
+        headers={**storage_headers(), "Content-Type": "image/jpeg"},
+    )
+    if r.is_error:
+        raise HTTPException(502, "Загрузка не удалась")
+    return {"proof": "https://evidence.invalid/" + path}
+
+
+@app.post("/api/{op}")
+async def api(op: str, req: Request, body: Input):
+    uid = await identity(req)
+    prefix = "https://evidence.invalid/"
+    if op == "evidence":
+        state = await rpc(uid, "state")
+        if not any(
+            row["proof"] == body.proof
+            for group in ("work", "inbox")
+            for row in state.get(group) or []
+        ):
+            raise HTTPException(403)
+        if not re.fullmatch(
+            r"https://evidence[.]invalid/[0-9]+/[a-f0-9]{36}[.]jpg", body.proof or ""
+        ):
+            raise HTTPException(400)
+        base = env["SUPABASE_URL"].rstrip("/") + "/storage/v1"
+        r = await http.post(
+            base + "/object/sign/eh-evidence/" + body.proof[len(prefix) :],
+            headers=storage_headers(),
+            json={"expiresIn": 120},
+        )
+        if r.is_error:
+            raise HTTPException(404, "Скриншот недоступен")
+        return {"url": base + r.json()["signedURL"]}
+    if (
+        body.proof
+        and body.proof.startswith(prefix)
+        and not body.proof.startswith(prefix + str(uid) + "/")
+    ):
+        raise HTTPException(403)
     if op not in [
         "state",
         "challenge",

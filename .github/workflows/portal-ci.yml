@@ -23,3 +23,4 @@ jobs:
           node-version: '24'
       - run: cd portal && pip install -r requirements.txt && python -m unittest
       - run: cd portal/web && npm ci && npm run build && node check.mjs
+      - run: cd portal && pip install pgserver==0.1.4 'psycopg[binary]==3.3.10' && python tests/race.py

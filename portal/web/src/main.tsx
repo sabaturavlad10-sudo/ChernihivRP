@@ -71,11 +71,25 @@ function App() {
     }, 30000);
     return () => clearInterval(a);
   }, [!!d.me, busy]);
-  async function send(op, p = {}, form = null) {
+  async function send(op, p: any = {}, form = null) {
     if (busy) return;
     B(true);
     M("");
     try {
+      if (p.file?.size) {
+        if (p.file.size > 8388608)
+          throw Error("Максимальный размер файла 8 МБ");
+        const r = await fetch("/upload", {
+          method: "POST",
+          headers: { "X-Telegram": tg?.initData || "" },
+          body: p.file,
+        });
+        if (!r.ok) throw Error("Не удалось загрузить изображение");
+        p.proof = (await r.json()).proof;
+      }
+      delete p.file;
+      if (["stop", "report"].includes(op) && !p.proof)
+        throw Error("Добавьте скриншот или ссылку");
       const x = await post(op, p);
       if (op === "challenge") C(x.code);
       else {
@@ -114,7 +128,19 @@ function App() {
       defaultValue={value}
     />
   );
-  const proof = input("proof", "Ссылка на скриншот · https://…", "url"),
+  const proof = (
+      <>
+        <label>
+          Скриншот до 8 МБ
+          <input
+            type="file"
+            name="file"
+            accept="image/png,image/jpeg,image/webp"
+          />
+        </label>
+        <input name="proof" type="url" placeholder="или ссылка https://…" />
+      </>
+    ),
     note = input("note", "Комментарий"),
     amount = input("amount", "Сумма в €", "number"),
     target = input("target", "Telegram ID", "number");
@@ -138,15 +164,33 @@ function App() {
             {x.nick} · №{x.id}
           </b>
           <p>
+            {x.repeated && "Проверьте повторное доказательство · "}
             {x.description || ""} {x.minutes && x.minutes + " мин"}{" "}
             {x.amount && money(x.amount)}{" "}
             {x.started &&
               dt(x.started) + " — " + dt(x.ended) + " · офлайн " + x.offline}
           </p>
-          {x.proof && (
-            <a href={x.proof} target="_blank" rel="noreferrer">
-              Доказательство ↗
-            </a>
+          {x.proof?.startsWith("https://evidence.invalid/") ? (
+            <button
+              type="button"
+              onClick={async () => {
+                try {
+                  let r = await post("evidence", { proof: x.proof });
+                  if (tg?.initData) tg.openLink(r.url);
+                  else location.assign(r.url);
+                } catch (e) {
+                  M(e.message);
+                }
+              }}
+            >
+              Смотреть скриншот ↗
+            </button>
+          ) : (
+            x.proof && (
+              <a href={x.proof} target="_blank" rel="noreferrer">
+                Доказательство ↗
+              </a>
+            )
           )}
           {x.status === "approved" ? (
             <button
@@ -318,7 +362,7 @@ function App() {
                       ).toFixed(2)}{" "}
                       ч
                     </h1>
-                    <p>Подтверждено за период</p>
+                    <p>Подтверждено за период · прогноз {money(d.forecast)}</p>
                     <h2>
                       {active
                         ? clock(now - Date.parse(active.started))

@@ -13,7 +13,7 @@ const call = async (actor, op, p = {}) =>
   ).rows[0].val;
 try {
   await sql(
-    "create role anon;create role authenticated;create role service_role;",
+    "create schema storage; create table storage.buckets(id text,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);create role anon;create role authenticated;create role service_role;",
   );
   await sql(fs.readFileSync("../sql/001.sql", "utf8"));
   await sql("set role anon");
@@ -51,6 +51,23 @@ try {
   await call(1, "review", { id: 1, decision: "approved", amount: 100 });
   await call(0, "tick");
   assert.equal((await call(1, "state")).budget.cash, 500000);
+  await sql(
+    "reset role;update eh.treasury set epoch=now()-interval '193 hours'; update eh.shifts set started=(select epoch from eh.treasury)+interval '191 hours',ended=(select epoch from eh.treasury)+interval '192 hours 30 minutes';set role service_role",
+  );
+  await call(0, "tick");
+  await call(0, "tick");
+  assert.equal((await call(2, "state")).me.balance, 2650100);
+  await sql(
+    "reset role;update eh.treasury set epoch=epoch-interval '192 hours';update eh.shifts set started=started-interval '192 hours',ended=ended-interval '192 hours';set role service_role",
+  );
+  await call(0, "tick");
+  assert.equal((await call(2, "state")).me.balance, 2725100);
+  await call(3, "state");
+  await call(3, "challenge", { target: 33, note: "hash" });
+  await call(3, "verify", { target: 33, note: "hash", name: "tester" });
+  await call(1, "assign", { target: 3, id: 1 });
+  assert.equal((await call(3, "state")).me.faction, 1);
+  await call(1, "faction", { note: "TEST", amount: 12345 });
   console.log("PASS");
 } catch (e) {
   console.error(e.message, e.where, e.position, e.internalQuery);

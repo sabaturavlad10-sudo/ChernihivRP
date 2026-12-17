@@ -23,6 +23,7 @@ create table ledger(id bigserial primary key,uid bigint references users,amount 
 create table audit(id bigserial primary key,actor bigint,action text,data jsonb,ts timestamptz default now());
 create table jobs(id bigserial primary key,uid bigint,msg text, retry timestamptz default now(),sent boolean default false);
 create table requests(uid bigint,key uuid,primary key(uid,key));
+create table cycles(id int primary key,closed timestamptz default now());
 create table awards(shift int references shifts,cycle int,seconds int,primary key(shift,cycle));
 create index on ledger(uid,ts desc);
 create index on shifts(uid,started desc);
@@ -56,7 +57,7 @@ declare
  u wallets%rowtype; w withdrawals%rowtype; s shifts%rowtype; r reports%rowtype;
  i int:=(p->>'id')::int; n bigint:=(p->>'amount')::bigint; target bigint:=(p->>'target')::bigint;
  note text:=trim(p->>'note'); proof text:=p->>'proof'; decision text:=p->>'decision';
- admin boolean; finance boolean; review boolean; start_at timestamptz; cycle int; outbox jsonb;
+ admin boolean; finance boolean; review boolean; start_at timestamptz; cycle int; outbox jsonb; part record;
 begin
  select epoch into start_at from treasury;
  cycle:=floor(extract(epoch from now()-start_at)/691200);
@@ -65,12 +66,26 @@ begin
    if not pg_try_advisory_xact_lock(7611234) then return '{}'::jsonb;end if;
    insert into jobs(uid,msg) select uid,'Смена длится 11 ч 30 мин. Завершите её и приложите доказательства.' from shifts where status='active' and not warned and started<=now()-interval '690 minutes';
    update shifts set warned=true where status='active' and not warned and started<=now()-interval '690 minutes';
-   update shifts set status='evidence',ended=started+interval '12 hours' where status='active' and started<=now()-interval '12 hours';
-   for s in select * from shifts where status='approved' and ended<=start_at+cycle*interval '192 hours'
-    and not exists(select from awards where shift=shifts.id) order by uid limit 200 loop
-     n:=floor(extract(epoch from s.ended-s.started));
-     insert into awards values(s.id, floor(extract(epoch from s.ended-start_at)/691200),n);
-     perform credit(s.uid,round(n*s.rate::numeric/3600)::bigint,'Расчёт за смену №'||s.id,'shift:'||s.id);
+   with closed as (update shifts set status='evidence',ended=started+interval '12 hours' where status='active' and started<=now()-interval '12 hours' returning uid) insert into jobs(uid,msg) select uid,'Смена закрыта через 12 часов. Добавьте скриншот в разделе смен.' from closed;
+   if cycle>0 then
+    insert into cycles(id) values(cycle-1) on conflict do nothing;
+    if found then
+     insert into jobs(uid,msg) select id,'Цикл завершён. Подтверждённое время поступит на баланс, поздние одобрения будут обработаны отдельно.' from users where roblox is not null and not blocked;
+    end if;
+   end if;
+   for part in
+    select a.id,a.uid,a.rate,g.c,
+      floor(extract(epoch from least(a.ended,start_at+(g.c+1)*interval '192 hours')-
+        greatest(a.started,start_at+g.c*interval '192 hours')))::int seconds
+    from shifts a cross join lateral generate_series(
+      floor(extract(epoch from a.started-start_at)/691200)::int,
+      least(cycle-1,floor(extract(epoch from a.ended-start_at)/691200)::int)
+    ) g(c)
+    where a.status='approved' and not exists(select from awards where shift=a.id and awards.cycle=g.c)
+    order by a.uid limit 200
+   loop
+     insert into awards values(part.id,part.c,part.seconds);
+     perform credit(part.uid,round(part.seconds*part.rate::numeric/3600)::bigint,'Расчёт за смену №'||part.id,'shift:'||part.id||':'||part.c);
    end loop;
    with picked as (select id from jobs where not sent and retry<=now() order by id limit 25 for update skip locked),
    claimed as (update jobs set retry=now()+interval '3 minutes' where id in(select id from picked) returning *)
@@ -97,6 +112,7 @@ begin
   if u.roblox is null then return '{"verify":true}'::jsonb;end if;
   return jsonb_build_object(
    'me',to_jsonb(u),'end',start_at+(cycle+1)*interval '192 hours','now',now(),
+   'forecast',(select sum(round(floor(extract(epoch from ended-greatest(started,start_at+cycle*interval '192 hours')))*rate/3600)) from shifts where uid=actor and status='approved' and ended>start_at+cycle*interval '192 hours'),
    'factions',(select jsonb_agg(f order by id) from factions f where active),
    'shifts',(select jsonb_agg(q) from (select * from shifts where uid=actor order by id desc limit 30)q),
    'reports',(select jsonb_agg(q) from (select * from reports where uid=actor order by id desc limit 30)q),
@@ -104,7 +120,7 @@ begin
    'requests',(select jsonb_agg(q) from (select * from withdrawals where uid=actor order by id desc limit 30)q),
    'top',(select jsonb_agg(q) from (select b.nick,sum(extract(epoch from a.ended-greatest(a.started,start_at+cycle*interval '192 hours'))) seconds from shifts a join users b on b.id=a.uid where a.status='approved' and a.ended>start_at+cycle*interval '192 hours' group by b.nick order by seconds desc)q),
    'queue',case when finance then (select jsonb_agg(q) from (select a.*,b.nick from withdrawals a join users b on b.id=a.uid where status in ('pending','approved') order by a.id)q) end,
-   'work',case when review then (select jsonb_agg(q) from (select a.*,b.nick,(select count(*) from presence where shift=a.id and result='offline') offline from shifts a join users b on b.id=a.uid where status='pending' and (admin or a.faction=u.faction))q) end,
+   'work',case when review then (select jsonb_agg(q) from (select a.*,b.nick,exists(select from shifts z where z.proof=a.proof and z.id<>a.id) repeated,(select count(*) from presence where shift=a.id and result='offline') offline from shifts a join users b on b.id=a.uid where status='pending' and (admin or a.faction=u.faction))q) end,
    'inbox',case when review then (select jsonb_agg(q) from (select a.*,b.nick from reports a join users b on b.id=a.uid where status='pending' and (admin or a.faction=u.faction))q) end,
    'budget',case when finance then (select to_jsonb(b) from budget b) || jsonb_build_object('total',(select sum(balance) from users),'paid',(select sum(amount) from withdrawals where paid_at>=start_at+cycle*interval '192 hours')) end,
    'audit',case when admin then (select jsonb_agg(q) from (select * from audit order by id desc limit 100)q) end);
@@ -130,7 +146,7 @@ begin
     update shifts set ended=least(now(),started+interval '12 hours'),proof=proof_input.value,status='pending'
      from (select p->>'proof' as value)proof_input where id=i and uid=actor and status in ('active','evidence');
     if not found then raise exception 'Смена закрыта';end if;
-   when op='report' and u.faction is not null then
+   when op='report' and exists(select from factions where id=u.faction and active) then
     insert into reports(uid,faction,minutes,description,proof) values(actor,u.faction,(p->>'minutes')::int,note,proof);
    when op='withdraw' and n>=1500000 and u.available>=n then
     insert into withdrawals(uid,amount) values(actor,n) returning id into i;
@@ -176,9 +192,12 @@ begin
    else raise exception 'Недостаточно прав или неверные параметры';
   end case;
  end if;
+ if op in ('review','check') then p:=p||jsonb_build_object('target',target);end if;
  insert into audit(actor,action,data) values(actor,op,(p-'proof'-'avatar')||jsonb_build_object('record',i));
  return '{}'::jsonb;
 end$$;
 revoke all on function public.eh_api(bigint,text,jsonb) from public,anon,authenticated;
 grant execute on function public.eh_api(bigint,text,jsonb) to service_role;
+insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
+values ('eh-evidence','eh-evidence',false,12582912,array['image/jpeg']);
 commit;
