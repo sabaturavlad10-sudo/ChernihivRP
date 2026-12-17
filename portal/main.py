@@ -1,0 +1,312 @@
+import hashlib
+import hmac
+import json
+import logging
+import os
+import re
+import secrets
+import time
+from typing import Literal
+from urllib.parse import parse_qsl
+from uuid import UUID
+
+import httpx
+from aiogram import Bot
+from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, Update, WebAppInfo
+from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, ConfigDict, Field
+from redis.asyncio import Redis
+
+env = os.environ
+app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+http = httpx.AsyncClient(timeout=10, trust_env=False)
+redis = Redis.from_url(env["REDIS_URL"], decode_responses=True)
+bot = Bot(env["BOT_TOKEN"])
+log = logging.getLogger("portal")
+
+
+def authenticate(raw, token):
+    try:
+        pairs = parse_qsl(raw, strict_parsing=True, max_num_fields=40)
+        d = dict(pairs)
+        if len(d) != len(pairs):
+            raise ValueError
+        sig = d.pop("hash")
+        msg = "\n".join(f"{k}={d[k]}" for k in sorted(d))
+        secret = hmac.digest(b"WebAppData", token.encode(), "sha256")
+        if (
+            not hmac.compare_digest(
+                sig, hmac.digest(secret, msg.encode(), "sha256").hex()
+            )
+            or not -30 <= time.time() - int(d["auth_date"]) <= 3600
+        ):
+            raise ValueError
+        uid = json.loads(d["user"])["id"]
+        if type(uid) != int or uid <= 0:
+            raise ValueError
+        return uid
+    except (KeyError, ValueError, TypeError, OverflowError):
+        raise HTTPException(401, "Откройте приложение заново")
+
+
+async def alert(kind):
+    log.warning("%s", kind)
+    try:
+        if await redis.set("alert:" + kind, 1, ex=300, nx=True):
+            await bot.send_message(env["ADMIN_CHAT_ID"], kind)
+    except Exception:
+        log.warning("Alert unavailable")
+
+
+async def limit(key, num, ttl):
+    count = await redis.eval(
+        "local n=redis.call('incr',KEYS[1]); if n==1 then redis.call('expire',KEYS[1],ARGV[1]) end; return n",
+        1,
+        key,
+        ttl,
+    )
+    if count > num:
+        if count == num + 1:
+            await alert("Превышен лимит запросов")
+        raise HTTPException(429, "Слишком много запросов")
+
+
+async def rpc(uid, op, p=None):
+    k = env["SUPABASE_SERVICE_ROLE_KEY"]
+    res = await http.post(
+        env["SUPABASE_URL"].rstrip("/") + "/rest/v1/rpc/eh_api",
+        headers={"apikey": k, "Authorization": "Bearer " + k},
+        json={"actor": uid, "op": op, "p": p or {}},
+    )
+    if res.is_error:
+        if res.status_code >= 500:
+            raise RuntimeError("database")
+        err = res.json()
+        if err.get("code") == "P0001":
+            raise HTTPException(409, err["message"])
+        raise HTTPException(
+            409, "Операция недоступна. Проверьте данные и обновите страницу."
+        )
+    return res.json()
+
+
+@app.middleware("http")
+async def guard(req: Request, call_next):
+    try:
+        if req.method == "POST":
+            if (
+                not req.headers.get("content-length", "").isdigit()
+                or int(req.headers["content-length"]) > 65536
+            ):
+                return Response(status_code=413)
+            if req.url.path != "/hook" and req.headers.get("origin") != env["APP_URL"]:
+                return Response(status_code=403)
+        res = await call_next(req)
+    except Exception as e:
+        await alert("Ошибка сервера " + type(e).__name__)
+        return JSONResponse({"detail": "Временная ошибка сервера"}, 503)
+    res.headers.update(
+        {
+            "X-Content-Type-Options": "nosniff",
+            "Referrer-Policy": "no-referrer",
+            "Cache-Control": "no-store",
+            "Content-Security-Policy": "default-src 'self'; script-src 'self' https://telegram.org; style-src 'self' 'unsafe-inline'; img-src 'self' https://*.rbxcdn.com; object-src 'none'; base-uri 'none'; frame-ancestors 'self' https://web.telegram.org https://*.telegram.org",
+        }
+    )
+    return res
+
+
+@app.get("/health")
+async def health():
+    return {"ok": True}
+
+
+@app.post("/hook")
+async def hook(req: Request):
+    if not secrets.compare_digest(
+        req.headers.get("x-telegram-bot-api-secret-token", ""), env["WEBHOOK_SECRET"]
+    ):
+        raise HTTPException(403)
+    upd = Update.model_validate(await req.json())
+    m = upd.message
+    if m and m.chat.type == "private" and m.text and m.text.startswith("/start"):
+        await limit("bot:" + str(m.chat.id), 10, 60)
+        if re.fullmatch(r"/start login_[a-f0-9]{48}", m.text):
+            code = m.text.split("_")[1]
+            if await redis.getdel("pending:" + code):
+                pin = secrets.token_hex(4)
+                await redis.set("login:" + code + ":" + pin, m.chat.id, ex=90)
+                await bot.send_message(
+                    m.chat.id,
+                    f"Для входа в браузере введите {pin}. Не сообщайте этот код никому.",
+                )
+        await bot.send_message(
+            m.chat.id,
+            "ChernihivRP · Кабинет сотрудника",
+            reply_markup=InlineKeyboardMarkup(
+                inline_keyboard=[
+                    [
+                        InlineKeyboardButton(
+                            text="Открыть портал",
+                            web_app=WebAppInfo(url=env["APP_URL"]),
+                        )
+                    ]
+                ]
+            ),
+        )
+    return True
+
+
+@app.post("/login")
+async def login(req: Request, res: Response):
+    await limit("login:" + req.client.host, 120, 60)
+    secret = req.cookies.get("challenge")
+    if secret:
+        code = hashlib.sha256(secret.encode()).hexdigest()[:48]
+        pin = req.headers.get("x-pin", "")
+        uid = await redis.getdel("login:" + code + ":" + pin)
+        if uid:
+            sid = secrets.token_urlsafe(32)
+            await redis.set("session:" + sid, uid, ex=3600)
+            res.set_cookie(
+                "__Host-session",
+                sid,
+                secure=True,
+                httponly=True,
+                samesite="strict",
+                max_age=3600,
+            )
+            res.delete_cookie("challenge")
+            return {"ok": True}
+        if pin:
+            raise HTTPException(401, "Проверьте код")
+        if await redis.exists("pending:" + code):
+            return {"code": code, "bot": env["BOT_USERNAME"]}
+    secret = secrets.token_hex(32)
+    code = hashlib.sha256(secret.encode()).hexdigest()[:48]
+    await redis.set("pending:" + code, 1, ex=180)
+    res.set_cookie(
+        "challenge", secret, secure=True, httponly=True, samesite="strict", max_age=180
+    )
+    return {"code": code, "bot": env["BOT_USERNAME"]}
+
+
+class Input(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    key: UUID
+    id: int | None = Field(None, gt=0, lt=2147483647)
+    target: int | None = Field(None, gt=0, lt=2**53)
+    amount: int | None = Field(None, ge=-(10**12), le=10**12)
+    minutes: int | None = Field(None, gt=0, le=11520)
+    note: str | None = Field(None, max_length=5000)
+    decision: Literal["approved", "rejected", "paid", "archive"] | None = None
+    proof: str | None = Field(
+        None, max_length=1500, pattern=r"^https://[a-zA-Z0-9.-]+/[^\s]+$"
+    )
+
+
+async def roblox(url, data=None):
+    r = await (http.post(url, json=data) if data else http.get(url))
+    if r.is_error:
+        raise HTTPException(502, "Roblox временно недоступен")
+    return r.json()
+
+
+@app.post("/api/{op}")
+async def api(op: str, req: Request, body: Input):
+    raw = req.headers.get("x-telegram")
+    if raw:
+        try:
+            uid = authenticate(raw, env["BOT_TOKEN"])
+        except HTTPException:
+            await alert("Неверная подпись или срок Telegram")
+            raise
+    else:
+        uid = int(
+            await redis.get("session:" + req.cookies.get("__Host-session", "")) or 0
+        )
+        if uid <= 0:
+            raise HTTPException(401, "Войдите через Telegram")
+    await limit(f"user:{uid}", 60, 60)
+    if op not in [
+        "state",
+        "challenge",
+        "verify",
+        "start",
+        "stop",
+        "report",
+        "withdraw",
+        "process",
+        "review",
+        "check",
+        "assign",
+        "faction",
+        "bonus",
+        "cash",
+    ]:
+        raise HTTPException(404)
+    if op in ("challenge", "verify", "report", "withdraw", "start"):
+        await limit(
+            f"{uid}:{op}",
+            3 if op in ("withdraw", "start") else 5,
+            900 if op in ("challenge", "verify") else 600,
+        )
+    if op == "challenge":
+        if not re.fullmatch("[A-Za-z0-9_]{3,20}", body.note or ""):
+            raise HTTPException(400, "Проверьте ник")
+        found = (
+            await roblox(
+                "https://users.roblox.com/v1/usernames/users",
+                {"usernames": [body.note], "excludeBannedUsers": True},
+            )
+        )["data"]
+        if not found:
+            raise HTTPException(404, "Игрок не найден")
+        code = "EH-" + secrets.token_hex(6).upper()
+        await rpc(
+            uid,
+            op,
+            {
+                "target": found[0]["id"],
+                "note": hashlib.sha256(code.encode()).hexdigest(),
+            },
+        )
+        return {"code": code}
+    if op == "verify":
+        c = await rpc(uid, "lookup")
+        if not c:
+            raise HTTPException(409, "Получите новый код")
+        rid = c["rid"]
+        user = await roblox(f"https://users.roblox.com/v1/users/{rid}")
+        if user["id"] != rid or not any(
+            hmac.compare_digest(hashlib.sha256(x.encode()).hexdigest(), c["digest"])
+            for x in re.findall(r"\bEH-[A-F0-9]{12}\b", user["description"])
+        ):
+            raise HTTPException(409, "Код не найден в About")
+        avatar = None
+        try:
+            avatar = (
+                await roblox(
+                    f"https://thumbnails.roblox.com/v1/users/avatar-headshot?userIds={rid}&size=150x150&format=Png"
+                )
+            )["data"][0]["imageUrl"]
+        except Exception:
+            pass
+        return await rpc(
+            uid,
+            op,
+            {
+                "target": rid,
+                "note": c["digest"],
+                "name": user["name"],
+                "avatar": avatar,
+            },
+        )
+    return await rpc(uid, op, body.model_dump(mode="json", exclude_none=True))
+
+
+app.mount(
+    "/", StaticFiles(directory="web/dist", html=True, check_dir=False), name="web"
+)
