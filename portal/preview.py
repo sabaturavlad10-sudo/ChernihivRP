@@ -6,7 +6,7 @@ import hmac
 import os
 from contextlib import asynccontextmanager, suppress
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Response
 from fastapi.responses import HTMLResponse, JSONResponse
 
 env = os.environ
@@ -64,6 +64,7 @@ else:
         if webhook.url and webhook.url != env["APP_URL"] + "/hook":
             raise RuntimeError("This bot already has another webhook")
         task = asyncio.create_task(run())
+        application.state.worker = task
         try:
             yield
         finally:
@@ -75,3 +76,26 @@ else:
             await bot.session.close()
 
     app.router.lifespan_context = lifespan
+
+
+@app.head("/health")
+async def head_health():
+    return Response(status_code=200)
+
+
+@app.api_route("/ready", methods=["GET", "HEAD"])
+async def readiness():
+    worker = getattr(app.state, "worker", None)
+    if worker is not None and not worker.done():
+        try:
+            async with asyncio.timeout(4):
+                await redis.ping()
+                response = await http.get(
+                    env["SUPABASE_URL"].rstrip("/") + "/rest/v1/",
+                    headers={"apikey": env["SUPABASE_SERVICE_ROLE_KEY"]},
+                )
+                response.raise_for_status()
+                return {"ready": True}
+        except Exception:
+            return JSONResponse({"ready": False}, status_code=503)
+    return JSONResponse({"ready": False}, status_code=503)
