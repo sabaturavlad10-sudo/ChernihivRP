@@ -1,3 +1,6 @@
+import base64
+from cryptography.exceptions import InvalidSignature
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from io import BytesIO
 from PIL import Image
 from starlette.concurrency import run_in_threadpool
@@ -42,6 +45,12 @@ def private_key(purpose, value):
 upload_slots = asyncio.Semaphore(2)
 
 
+# Public verification key documented at core.telegram.org/bots/webapps
+TELEGRAM_KEY = Ed25519PublicKey.from_public_bytes(
+    bytes.fromhex("e7bf03a2fa4602af4580703d88dda5bb59f32ed8b02a56c187fe7d34caed242d")
+)
+
+
 def authenticate(raw, token):
     try:
         if len(raw) > 8192:
@@ -60,11 +69,19 @@ def authenticate(raw, token):
             or not -30 <= time.time() - int(d["auth_date"]) <= 3600
         ):
             raise ValueError
+        # A leaked bot token alone must not allow forging a Mini App identity.
+        signed = d.pop("signature")
+        bot_id = token.split(":", 1)[0]
+        message = bot_id + ":WebAppData\n" + "\n".join(f"{k}={d[k]}" for k in sorted(d))
+        TELEGRAM_KEY.verify(
+            base64.urlsafe_b64decode(signed + "=" * (-len(signed) % 4)),
+            message.encode(),
+        )
         uid = json.loads(d["user"])["id"]
         if type(uid) != int or uid <= 0:
             raise ValueError
         return uid
-    except (KeyError, ValueError, TypeError, OverflowError):
+    except (InvalidSignature, KeyError, ValueError, TypeError, OverflowError):
         raise HTTPException(401, "Откройте приложение заново")
 
 
@@ -91,10 +108,9 @@ async def limit(key, num, ttl):
 
 
 async def rpc(uid, op, p=None):
-    k = env["SUPABASE_SERVICE_ROLE_KEY"]
     res = await http.post(
         env["SUPABASE_URL"].rstrip("/") + "/rest/v1/rpc/eh_api",
-        headers={"apikey": k, "Authorization": "Bearer " + k},
+        headers=supabase_headers(),
         json={"actor": uid, "op": op, "p": p or {}},
     )
     if res.is_error:
@@ -274,8 +290,12 @@ def sanitize(data):
         raise HTTPException(400, "Проверьте изображение, максимум 12 Мп")
 
 
-def storage_headers():
+def supabase_headers():
     k = env["SUPABASE_SERVICE_ROLE_KEY"]
+    if k.startswith("sb_secret_"):
+        return {"apikey": k}
+    if not k.startswith("eyJ") or k.count(".") != 2:
+        raise RuntimeError("Invalid Supabase server key format")
     return {"apikey": k, "Authorization": "Bearer " + k}
 
 
@@ -293,7 +313,7 @@ async def upload(req: Request):
     r = await http.post(
         env["SUPABASE_URL"].rstrip("/") + "/storage/v1/object/eh-evidence/" + path,
         content=data,
-        headers={**storage_headers(), "Content-Type": "image/jpeg"},
+        headers={**supabase_headers(), "Content-Type": "image/jpeg"},
     )
     if r.is_error:
         raise HTTPException(502, "Загрузка не удалась")
@@ -319,7 +339,7 @@ async def api(op: str, req: Request, body: Input):
         base = env["SUPABASE_URL"].rstrip("/") + "/storage/v1"
         r = await http.post(
             base + "/object/sign/eh-evidence/" + body.proof[len(prefix) :],
-            headers=storage_headers(),
+            headers=supabase_headers(),
             json={"expiresIn": 120},
         )
         if r.is_error:

@@ -1,8 +1,6 @@
 """One-process staging entry point for a single Render web instance."""
 
 import asyncio
-import hashlib
-import hmac
 import os
 from contextlib import asynccontextmanager, suppress
 
@@ -17,6 +15,7 @@ required = [
     "BOT_TOKEN",
     "REDIS_URL",
     "ADMIN_CHAT_ID",
+    "WEBHOOK_SECRET",
     "APP_URL",
 ]
 
@@ -44,16 +43,8 @@ if any(not env.get(k, "").strip() for k in required):
     async def unavailable(path: str):
         return JSONResponse({"detail": "Портал настраивается"}, 503)
 else:
-    env.setdefault(
-        "WEBHOOK_SECRET",
-        hmac.new(
-            env["BOT_TOKEN"].encode(), b"ChernihivRP/preview/webhook/v1", hashlib.sha256
-        ).hexdigest(),
-    )
-    if not env["WEBHOOK_SECRET"]:
-        raise RuntimeError("Missing webhook secret")
     env["PORTAL_SINGLE_INSTANCE"] = "1"
-    from main import app, bot, redis, http, mount_frontend
+    from main import app, bot, redis, http, mount_frontend, supabase_headers
     from worker import run
 
     @asynccontextmanager
@@ -93,7 +84,7 @@ async def readiness():
                 await redis.ping()
                 response = await http.get(
                     env["SUPABASE_URL"].rstrip("/") + "/rest/v1/",
-                    headers={"apikey": env["SUPABASE_SERVICE_ROLE_KEY"]},
+                    headers=supabase_headers(),
                 )
                 response.raise_for_status()
                 return {"ready": True}
