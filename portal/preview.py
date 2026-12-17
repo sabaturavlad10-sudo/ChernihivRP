@@ -52,7 +52,8 @@ else:
     )
     if not env["WEBHOOK_SECRET"]:
         raise RuntimeError("Missing webhook secret")
-    from main import app, bot, redis, http
+    env["PORTAL_SINGLE_INSTANCE"] = "1"
+    from main import app, bot, redis, http, mount_frontend
     from worker import run
 
     @asynccontextmanager
@@ -99,3 +100,22 @@ async def readiness():
         except Exception:
             return JSONResponse({"ready": False}, status_code=503)
     return JSONResponse({"ready": False}, status_code=503)
+
+
+@app.middleware("http")
+async def harden(request, call_next):
+    response = await call_next(request)
+    response.headers["Strict-Transport-Security"] = "max-age=31536000"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    response.headers["Cache-Control"] = "no-store"
+    response.headers.setdefault(
+        "Content-Security-Policy",
+        "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'self' https://*.telegram.org; base-uri 'none'",
+    )
+    return response
+
+
+if env.get("PORTAL_SINGLE_INSTANCE") == "1":
+    mount_frontend()

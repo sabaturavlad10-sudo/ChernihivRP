@@ -1,6 +1,7 @@
 from io import BytesIO
 from PIL import Image
 from starlette.concurrency import run_in_threadpool
+import asyncio
 import hashlib
 import hmac
 import json
@@ -30,8 +31,21 @@ bot = Bot(env["BOT_TOKEN"])
 log = logging.getLogger("portal")
 
 
+def private_key(purpose, value):
+    # Redis keys contain neither the session cookie nor the login PIN.
+    digest = hmac.new(
+        env["BOT_TOKEN"].encode(), (purpose + ":" + value).encode(), hashlib.sha256
+    )
+    return purpose + ":" + digest.hexdigest()
+
+
+upload_slots = asyncio.Semaphore(2)
+
+
 def authenticate(raw, token):
     try:
+        if len(raw) > 8192:
+            raise ValueError
         pairs = parse_qsl(raw, strict_parsing=True, max_num_fields=40)
         d = dict(pairs)
         if len(d) != len(pairs):
@@ -127,7 +141,7 @@ async def health():
 
 @app.post("/hook")
 async def hook(req: Request):
-    if not secrets.compare_digest(
+    if not env.get("WEBHOOK_SECRET") or not secrets.compare_digest(
         req.headers.get("x-telegram-bot-api-secret-token", ""), env["WEBHOOK_SECRET"]
     ):
         raise HTTPException(403)
@@ -138,8 +152,10 @@ async def hook(req: Request):
         if re.fullmatch(r"/start login_[a-f0-9]{48}", m.text):
             code = m.text.split("_")[1]
             if await redis.getdel("pending:" + code):
-                pin = secrets.token_hex(4)
-                await redis.set("login:" + code + ":" + pin, m.chat.id, ex=90)
+                pin = secrets.token_hex(5)
+                await redis.set(
+                    private_key("login", code + ":" + pin), m.chat.id, ex=90
+                )
                 await bot.send_message(
                     m.chat.id,
                     f"Для входа в браузере введите {pin}. Не сообщайте этот код никому.",
@@ -164,14 +180,18 @@ async def hook(req: Request):
 @app.post("/login")
 async def login(req: Request, res: Response):
     await limit("login:" + req.client.host, 120, 60)
-    secret = req.cookies.get("challenge")
+    secret = req.cookies.get("__Host-challenge")
     if secret:
         code = hashlib.sha256(secret.encode()).hexdigest()[:48]
         pin = req.headers.get("x-pin", "")
-        uid = await redis.getdel("login:" + code + ":" + pin)
+        if pin:
+            if not re.fullmatch("[a-f0-9]{10}", pin):
+                raise HTTPException(401, "Проверьте код")
+            await limit("pin:" + code, 5, 180)
+        uid = await redis.getdel(private_key("login", code + ":" + pin))
         if uid:
             sid = secrets.token_urlsafe(32)
-            await redis.set("session:" + sid, uid, ex=3600)
+            await redis.set(private_key("session", sid), uid, ex=3600)
             res.set_cookie(
                 "__Host-session",
                 sid,
@@ -180,7 +200,7 @@ async def login(req: Request, res: Response):
                 samesite="strict",
                 max_age=3600,
             )
-            res.delete_cookie("challenge")
+            res.delete_cookie("__Host-challenge", secure=True, httponly=True)
             return {"ok": True}
         if pin:
             raise HTTPException(401, "Проверьте код")
@@ -190,7 +210,12 @@ async def login(req: Request, res: Response):
     code = hashlib.sha256(secret.encode()).hexdigest()[:48]
     await redis.set("pending:" + code, 1, ex=180)
     res.set_cookie(
-        "challenge", secret, secure=True, httponly=True, samesite="strict", max_age=180
+        "__Host-challenge",
+        secret,
+        secure=True,
+        httponly=True,
+        samesite="strict",
+        max_age=180,
     )
     return {"code": code, "bot": env["BOT_USERNAME"]}
 
@@ -226,7 +251,10 @@ async def identity(req: Request):
             raise
     else:
         uid = int(
-            await redis.get("session:" + req.cookies.get("__Host-session", "")) or 0
+            await redis.get(
+                private_key("session", req.cookies.get("__Host-session", ""))
+            )
+            or 0
         )
         if uid <= 0:
             raise HTTPException(401, "Войдите через Telegram")
@@ -257,7 +285,10 @@ async def upload(req: Request):
     await limit(f"uploads:{uid}", 10, 600)
     if not (await rpc(uid, "state")).get("me"):
         raise HTTPException(403)
-    data = await run_in_threadpool(sanitize, await req.body())
+    if upload_slots.locked():
+        raise HTTPException(429, "Повторите загрузку позже")
+    async with upload_slots:
+        data = await run_in_threadpool(sanitize, await req.body())
     path = f"{uid}/" + secrets.token_hex(18) + ".jpg"
     r = await http.post(
         env["SUPABASE_URL"].rstrip("/") + "/storage/v1/object/eh-evidence/" + path,
@@ -317,6 +348,8 @@ async def api(op: str, req: Request, body: Input):
         "cash",
     ]:
         raise HTTPException(404)
+    if op in ("cash", "bonus", "process", "review", "check", "assign", "faction"):
+        await limit("admin:" + str(uid), 20, 60)
     if op in ("challenge", "verify", "report", "withdraw", "start"):
         await limit(
             f"{uid}:{op}",
@@ -377,6 +410,11 @@ async def api(op: str, req: Request, body: Input):
     return await rpc(uid, op, body.model_dump(mode="json", exclude_none=True))
 
 
-app.mount(
-    "/", StaticFiles(directory="web/dist", html=True, check_dir=False), name="web"
-)
+def mount_frontend():
+    app.mount(
+        "/", StaticFiles(directory="web/dist", html=True, check_dir=False), name="web"
+    )
+
+
+if env.get("PORTAL_SINGLE_INSTANCE") != "1":
+    mount_frontend()

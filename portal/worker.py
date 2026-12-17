@@ -1,5 +1,6 @@
 import asyncio
 
+from aiogram.types import MenuButtonWebApp, WebAppInfo
 from main import alert, bot, env, http, rpc
 
 
@@ -34,12 +35,26 @@ async def tick():
         )
 
 
-async def run():
+async def configure_bot():
+    if not env["APP_URL"].startswith("https://") or not env.get("WEBHOOK_SECRET"):
+        raise RuntimeError("Missing webhook configuration")
+    hook = await bot.get_webhook_info()
+    if hook.url and hook.url != env["APP_URL"] + "/hook":
+        raise RuntimeError("Another webhook is registered")
+    await bot.set_chat_menu_button(
+        menu_button=MenuButtonWebApp(
+            text="Кабинет", web_app=WebAppInfo(url=env["APP_URL"])
+        )
+    )
     await bot.set_webhook(
         env["APP_URL"] + "/hook",
         secret_token=env["WEBHOOK_SECRET"],
         allowed_updates=["message"],
     )
+
+
+async def run():
+    await configure_bot()
     while True:
         try:
             await tick()

@@ -1,9 +1,7 @@
 name: Portal checks
 on:
-  push:
-    paths: ['portal/**', '.github/workflows/portal-ci.yml']
-  pull_request:
-    paths: ['portal/**']
+  push: {}
+  pull_request: {}
 permissions:
   contents: read
 jobs:
@@ -14,6 +12,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - run: python3 portal/check_secrets.py
       - run: docker run --rm -v "$PWD:/repo:ro" zricethezav/gitleaks:v8.24.2 dir /repo/portal --redact
       - uses: actions/setup-python@v5
         with:
