@@ -1269,7 +1269,7 @@ function drawSnowCaps(entries){
 const capObserver=window.ResizeObserver?new ResizeObserver(drawSnowCaps):null;
 function fitSnowCaps(){
  capObserver?.disconnect();
- $('.tile .frost',$('library')).forEach((cap,i)=>{
+ $$('.tile .frost',$('library')).forEach((cap,i)=>{
   cap.dataset.drift=i+1;
   if(capObserver)capObserver.observe(cap);
   else drawSnowCaps([{target:cap,contentRect:{width:cap.offsetWidth}}]);
