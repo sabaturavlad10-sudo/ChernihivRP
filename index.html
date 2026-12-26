@@ -871,10 +871,20 @@ function subpointIds(a){
  }
  return ids;
 }
+function findSubpoint(a,number){
+ if(!number||!number.startsWith(a.label+'.'))return null;
+ let n=0;
+ for(const p of a.paragraphs){
+  const part=/^(?:ч\.|часть|частина)\s*(\d+)\.?\s*/i.exec(p);
+  if(part&&a.label+'.'+part[1]===number)return {label:number,title:a.partTitles?.[Number(part[1])-1]||a.title,text:p.slice(part[0].length)};
+  if(/^—\s/.test(p)&&!a.partTitles&&a.label+'.'+(++n)===number)return {label:number,title:a.title,text:p.replace(/^—\s*/,'')};
+ }
+ return null;
+}
 function ruleMeta(a){
  const uk=lang==='uk';
  const measure=a.measure==='general'?(uk?'Окрему санкцію в цьому пункті не встановлено':'Отдельная санкция в этом пункте не установлена'):a.measure==='linked'?(uk?'За зазначеним пов’язаним пунктом':'По указанному связанному пункту'):(uk?'Див. санкцію в тексті':'См. санкцию в тексте');
- const conditions=a.conditions?(uk?'Умови та винятки — у тексті':'Условия и исключения — в тексте'):(uk?'Окремий виняток не зазначено':'Отдельное исключение не указано');
+ const conditions=a.conditions?(uk?'Уточнено в тексті':'Уточнены в тексте'):(uk?'Окремо не зазначені':'Отдельно не указаны');
  return '<div class="rule-meta"><span><strong>Для кого:</strong> '+esc(a.audience)+'</span><span><strong>'+(uk?'Відповідальність:':'Ответственность:')+'</strong> '+esc(measure)+'</span><span><strong>'+(uk?'Винятки:':'Исключения:')+'</strong> '+esc(conditions)+'</span></div>';
 }
 function robberyDetails(a){
@@ -882,7 +892,7 @@ function robberyDetails(a){
  const p=a.paragraphs[0],m=p.match(/(\d+)\s+(?:минут|хвилин).*?(?:штраф)\s+([\d \u00a0]+€)/i);
  if(!m)return null;
  const uk=lang==='uk',fine=m[2],time=m[1]+' '+(uk?'хв':'мин')+'.';
- return '<dl class="robbery-details"><div><dt>'+(uk?'Строк КПЗ':'Срок КПЗ')+'</dt><dd>'+icon('lock-keyhole')+' '+esc(time)+'</dd></div><div><dt>Штраф</dt><dd>'+rich('штраф '+fine)+'</dd></div><div class="robbery-note"><dt>'+(uk?'Примітка':'Примечание')+'</dt><dd>'+(uk?'Призначає суд. Умови, винятки та зарахування часу — п. 28.6.':'Назначает суд. Условия, исключения и зачёт времени — п. 28.6.')+'</dd></div></dl>';
+ return '<dl class="robbery-details"><div><dt>'+(uk?'Строк КПЗ':'Срок КПЗ')+'</dt><dd>'+icon('lock-keyhole')+' '+esc(time)+'</dd></div><div><dt>Штраф</dt><dd>'+rich(fine)+'</dd></div><div class="robbery-note"><dt>'+(uk?'Примітка':'Примечание')+'</dt><dd>'+(uk?'Призначає суд. Умови, винятки та зарахування часу — п. 28.6.':'Назначает суд. Условия, исключения и зачёт времени — п. 28.6.')+'</dd></div></dl>';
 }
 function paragraphs(a){
  const robbery=robberyDetails(a);if(robbery)return robbery;
@@ -942,15 +952,16 @@ function highlight(text){
 }
 function matches(text){return query.terms.filter(words=>words.some(w=>text.includes(w))).length}
 function snippet(a){
+ const sub=findSubpoint(a,query.number);
  let score=-1,best='';
- for(const p of a.paragraphs){
+ for(const p of (sub?[sub.text]:a.paragraphs)){
   const val=matches(normalize(p))+(filterType&&tokens(p).some(x=>x.type===filterType)?2:0);
   if(val>score){score=val;best=p}
  }
  const at=query.terms.flat().map(w=>normalize(best).indexOf(w)).filter(i=>i>=0);
  let start=at.length?Math.max(0,Math.min(...at)-45):0;
  if(start>0){const space=best.lastIndexOf(' ',start);if(space>=0)start=space+1}
- let end=start+210;
+ let end=start+(sub?320:210);
  const badges=tokens(best);
  for(const token of badges){
   if(token.start<start&&token.end>start)start=token.start;
@@ -984,7 +995,7 @@ function catalog(){
  results.sort((a,b)=>b.score-a.score);
  $('count').textContent=tr('found')+' · '+results.length+(filterType?'   /   '+sanctionName(filterType):'');
  const emptySaved=savedOnly&&!bookmarks.size;
- $('results').innerHTML=results.length?results.map(({s,a,key})=>'<button class="result" data-go="'+esc(key)+'"><span><small>'+tr('point')+' '+highlight(a.label)+' · '+highlight(s.title)+'</small><b>'+highlight(a.title)+'</b><span class="excerpt">'+snippet(a)+'</span></span>'+icon('chevron-right')+'</button>').join(''):
+ $('results').innerHTML=results.length?results.map(({s,a,key})=>{const sub=findSubpoint(a,query.number);return '<button class="result" data-go="'+esc(key)+'"><span><small>'+tr('point')+' '+highlight(sub?.label||a.label)+' · '+highlight(s.title)+'</small><b>'+highlight(sub?.title||a.title)+'</b><span class="excerpt">'+snippet(a)+'</span></span>'+icon('chevron-right')+'</button>'}).join(''):
   '<div class="nothing">'+icon(emptySaved?'bookmark':'search-x')+'<h3>'+tr(emptySaved?'noSaved':'empty')+'</h3><p>'+tr(emptySaved?'tip':'hint')+'</p><button id="resetSearch">'+tr(emptySaved?'all':'reset')+'</button></div>';
 }
 function showHistory(){
