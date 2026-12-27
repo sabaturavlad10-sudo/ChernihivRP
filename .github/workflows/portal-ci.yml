@@ -1,0 +1,25 @@
+name: Portal checks
+on:
+  push: {}
+  pull_request: {}
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: python3 portal/check_secrets.py
+      - run: docker run --rm -v "$PWD:/repo:ro" zricethezav/gitleaks:v8.24.2 dir /repo/portal --redact
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: cd portal && pip install -r requirements.txt && python -m unittest
+      - run: cd portal/web && npm ci && npm run build && node check.mjs
+      - run: cd portal && pip install pgserver==0.1.4 'psycopg[binary]==3.3.10' && python tests/race.py

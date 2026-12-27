@@ -1,0 +1,17 @@
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.log
+*.session
+*.session-journal
+*.sql.gz
+*.dump
+secrets.json
+credentials.json
+.venv/
+node_modules/
+__pycache__/
