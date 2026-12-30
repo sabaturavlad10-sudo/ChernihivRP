@@ -615,13 +615,16 @@ kbd{background:#ffffff08;border-color:#ffffff18;color:#bec9db}
 .folder .total{color:color-mix(in srgb,var(--light) 70%,white);display:flex;align-items:center;gap:7px}
 .folder .total:before{content:"";height:5px;width:5px;border-radius:50%;background:var(--light);box-shadow:0 0 8px var(--light)}
 .folder .revised{color:color-mix(in srgb,var(--light) 65%,white);background:color-mix(in srgb,var(--ink) 80%,transparent);font-size:10px;line-height:1.3;border:1px solid var(--edge)}
-.folder .pocket b{width:100%;hyphens:auto;text-shadow:0 1px 3px #0004}
+.folder .pocket b{width:100%;hyphens:manual;text-shadow:0 1px 3px #0004}
 .folder-top{gap:4px}
 .folder:is(:focus-visible,:active,.opening) .pocket{border-color:var(--light)}
 @media(hover:hover) and (pointer:fine){.folder:hover .pocket{border-color:var(--light);box-shadow:inset 0 1px 6px #ffffff24,0 10px 32px -6px var(--aura)}}
 @media(max-width:420px){.folder .revised{font-size:9px;padding:3px 5px}.folder .folder-top>.ic{width:14px;flex:none}.pocket b{line-height:1.34}.folder-top{margin-bottom:12px}}
 @media(min-width:331px) and (max-width:374px){.folder .folder-top>.ic{display:none}.folder .pocket{padding-inline:10px}}
 @media(max-width:330px){.folder .folder-top>.ic{display:block}.folder .revised{margin-left:auto;margin-right:6px}.folder .pocket b{font-size:15px}}
+@media(hover:hover) and (pointer:fine){.folder:hover .folder-top>.ic{transform:translateY(-2px)}}
+@media(max-width:660px){.folder .pocket b{text-wrap:pretty;word-break:normal}}
+@media(min-width:331px) and (max-width:390px){.folder .pocket b{font-size:13px;letter-spacing:-.025em}}
 .related a{max-width:100%;overflow-wrap:anywhere;line-height:1.4;min-height:36px;display:inline-flex;align-items:center}
 </style>
 </head>
