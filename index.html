@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="base-uri 'none'; object-src 'none'; form-action 'self'; script-src 'sha256-hdao9Jyj/8slDmMODPQEdKW27zKbBOSeuW0JsdyuWVU='; connect-src 'self' https://i.ibb.co data: blob:; frame-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="base-uri 'none'; object-src 'none'; form-action 'self'; script-src 'sha256-cZ1b5jCqdMdjZ1cBdK1E/is1KsYktNWvOm+pe51qf7w='; connect-src 'self' https://i.ibb.co data: blob:; frame-src 'none'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b0d12">
 <meta name="description" content="Усі правила Chernihiv RP українською та російською. Пошук за пунктом, порушенням або покаранням, карта зон і збережені правила.">
@@ -1520,7 +1520,7 @@ function focusRule(node){
  node.classList.add('selected');
  clearTimeout(pulseTimer);
  pulseTimer=setTimeout(()=>node.classList.remove('selected'),1550);
- animateOnce(node,[{opacity:.58,transform:'translateY(5px)'},{opacity:1,transform:'none'}],170);
+ animateOnce(node,[{opacity:.58,transform:'translateY(3px)'},{opacity:1,transform:'none'}],170);
 }
 function jump(point){
  $$('.article.selected').forEach(el=>el.classList.remove('selected'));
@@ -1542,7 +1542,7 @@ function pageScroll(){
  if(!reading||!section)return;
  let current=section.items[0];
  let lo=0,hi=section.items.length;
- const threshold=$('reader').querySelector('.read-bar').getBoundingClientRect().bottom+32;
+ const threshold=$('reader').querySelector('.read-bar').getBoundingClientRect().bottom+56;
  while(lo<hi){
   const mid=(lo+hi)>>1,item=section.items[mid];
   if($('rule-'+item.number).getBoundingClientRect().top>threshold)hi=mid;else lo=mid+1;
