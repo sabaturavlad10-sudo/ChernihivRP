@@ -555,6 +555,22 @@ kbd{background:#ffffff08;border-color:#ffffff18;color:#bec9db}
 .no-motion .folder,.no-motion .folder *{transition:none!important;transform:none!important;scale:1!important}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.folder,.folder *{transition:none!important;transform:none!important}}
 
+@media(max-width:760px){
+ .tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px}
+ .tools .tabs{display:contents}
+ .tools #procedureTab,.tools #filter{grid-column:auto;min-width:0;width:100%;text-align:center}
+ .tools #filter span{display:inline}
+ .tools #filter .chevron-down{display:none}
+ .tools .tabs button,.tools #filter{display:flex;align-items:center;justify-content:center;min-height:44px;height:auto;font-size:12px;padding:6px;line-height:1.24;border-radius:12px}
+ .tools .tabs button:not([aria-pressed=true]),.tools #filter{border:1px solid #ffffff19;background:#171a23;color:#ccd6e6}
+ .tools .ic{flex:none}
+ .tools #procedureTab .ic{display:none}
+ .tools #procedureTab span{overflow-wrap:anywhere;text-wrap:balance}
+ .tools .tabs button[aria-pressed=true]{background:#223c60;color:#e9f4ff;border-color:#87bfff55}
+}
+@media(max-width:420px){.tools .tabs .ic{display:none}.tools #filter .ic{display:none}}
+@media(max-width:370px){.tools #procedureTab{font-size:11px}}
+
 </style>
 </head>
 <body data-view="library">
