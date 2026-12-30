@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="base-uri 'none'; object-src 'none'; form-action 'self'; script-src 'sha256-QMu4QMJY7hZEXbIKieMg2bKe3KbUXZKc8HxXv/tMyBE='; connect-src 'self' https://i.ibb.co data: blob:; frame-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="base-uri 'none'; object-src 'none'; form-action 'self'; script-src 'sha256-hdao9Jyj/8slDmMODPQEdKW27zKbBOSeuW0JsdyuWVU='; connect-src 'self' https://i.ibb.co data: blob:; frame-src 'none'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b0d12">
 <meta name="description" content="Усі правила Chernihiv RP українською та російською. Пошук за пунктом, порушенням або покаранням, карта зон і збережені правила.">
@@ -1527,8 +1527,8 @@ function jump(point){
  readerHeader();
  const target=point?$('rule-'+point):null;
  if(target){
-  const part=subDest&&$$('.subpoint-number,.part b',target).find(n=>n.textContent===subDest);
-  const dest=part?.closest('li,.part')||target;
+  const part=!!subDest&&$$('.subpoint-number,.part b',target).find(n=>n.textContent===subDest);
+  const dest=(part&&part.closest('li,.part'))||target;
   dest.scrollIntoView({block:'start',behavior:'instant'});
   target.tabIndex=-1;target.focus({preventScroll:true});focusRule(target)
  }else{window.scrollTo({top:0,behavior:'instant'});focusHeading($('chapter').querySelector('h1'))}
