@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="base-uri 'none'; object-src 'none'; form-action 'self'; worker-src 'self'; script-src 'sha256-T/jAnmn0cFwbs+Zc1CzLqecHToiMusmBr/DMjyA+ScY=' 'sha256-wxkz0t3kD6YZtFof8eMf5sewnfWktYJ0GaypwOz9j3g='; connect-src 'self' https://i.ibb.co data: blob:; frame-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="base-uri 'none'; object-src 'none'; form-action 'self'; worker-src 'self'; script-src 'sha256-T/jAnmn0cFwbs+Zc1CzLqecHToiMusmBr/DMjyA+ScY=' 'sha256-PiXKFYKk40Lt1Oaz7DGIg2nQzyBnSI6GAWNNcZ0/CqY='; connect-src 'self' https://i.ibb.co data: blob:; frame-src 'none'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b0d12">
 <meta name="description" content="Усі правила Chernihiv RP українською та російською. Пошук за пунктом, порушенням або покаранням, карта зон і збережені правила.">
-<meta name="cr-release" content="3.0.7">
+<meta name="cr-release" content="3.0.8">
 <title>Chernihiv RP · Правила сервера</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 50'%3E%3Crect width='50' height='50' rx='12' fill='%23071c37'/%3E%3Cpath fill='%23a0ecff' d='M39 10H21C6 10 2 40 15 40H32L34 32H20C16 32 18 18 23 18H37Z'/%3E%3C/svg%3E">
 <style>
@@ -955,7 +955,7 @@ body[data-view=reader] #shelf{content-visibility:hidden;height:0;overflow:clip}
 .folder .sheet i:first-child{background:#25446a88}
 .folder .sheet:after{content:'CR';position:absolute;right:7%;top:8px;border:2px double #34567488;border-radius:50%;width:23px;line-height:21px;color:#345674;text-align:center;font:bold 10px/20px Georgia,serif;transform:rotate(-15deg)}
 .folder .pocket{transform-origin:50% 100%}
-#reader .reading.flying{clip-path:inset(var(--crop) 0 max(0px,100% - var(--crop) - 110vh) 0);will-change:transform,opacity}
+#reader .reading.flying{will-change:transform,opacity}
 @media(max-width:600px){
  #reader .reading{--edge:clamp(15px,5vw,22px)}
  #reader .seal{width:46px;height:46px}
@@ -1746,20 +1746,21 @@ function documentMotion(reverse=false){
  const sheet=$('reader').querySelector('.reading'),box=sheet.getBoundingClientRect();
  const point=launchPoint;
  if(!point||point.key!==lastButton||point.vw!==innerWidth||point.vh!==innerHeight||(!reverse&&point.key!==section.id)){
+  sheet.style.clipPath='';sheet.classList.remove('flying');
   sheet.style.transformOrigin='50% '+Math.max(0,innerHeight*.45-box.top)+'px';
   return motion(sheet,[{transform:'translateY(20px) scale(.94)',opacity:0},{transform:'translateY(0) scale(1)',opacity:1}],reverse?220:330,0,reverse)
  }
  const crop=Math.max(0,-box.top),dx=point.x-box.left-box.width/2,dy=point.y-box.top-crop;
  const scale=Math.min(.58,point.width/box.width);
  sheet.style.transformOrigin='50% '+crop+'px';
- sheet.style.setProperty('--crop',crop+'px');
+ sheet.style.clipPath='inset('+crop+'px 0 max(0px,100% - '+crop+'px - 110vh) 0)';
  sheet.classList.add('flying');
  const frames=[
   {transform:'translate3d('+dx+'px,'+dy+'px,0) rotate(-6deg) scale('+scale+')',opacity:.88},
   {transform:'translate3d(0,0,0) rotate(0deg) scale(1)',opacity:1}
  ];
  const done=motion(sheet,frames,reverse?320:465,0,reverse);
- return done.then(()=>{if(!docRuns.has(sheet))sheet.classList.remove('flying')})
+ return done.then(()=>{if(!docRuns.has(sheet)){sheet.classList.remove('flying');sheet.style.clipPath=''}})
 }
 function watchPaper(){
  cascade?.disconnect();
@@ -1776,13 +1777,23 @@ function watchPaper(){
  });
  for(const el of $$('#paper>.article,#paper .subrules li,#paper .part,#paper .part+p'))observer.observe(el)
 }
-let readySection=null;
+// Transformed bounds aren't reading positions. Sample once when the flight ends.
+let readySection=null,flightTicket=0;
+function scheduleScroll(){
+ if(queuedScroll||flightTicket||leaving)return;
+ queuedScroll=true;
+ requestAnimationFrame(()=>{queuedScroll=false;if(!flightTicket&&!leaving)pageScroll()})
+}
 async function prepareReader(tile,ticket){
  const target=sectionData().find(s=>s.id===tile.dataset.go);
  if(!target||!canMove())return;
  await nextFrame();
  if(ticket!==revision||document.body.dataset.view!=='library')return;
  renderSection(target,true);
+ readerHeader(target,null);
+ setAdjacent(target.items[0]);
+ $('contents').firstElementChild?.setAttribute('aria-current','true');
+ $('reader').querySelector('.read-bar').style.setProperty('--read',0);
  const paper=$('paper');
  for(let start=0;start<target.items.length;start+=4){
   if(start)await nextFrame();
@@ -1844,14 +1855,15 @@ function haptic(){if(pref("vibrate","1")==="0")return;
  }catch{}
 }
 let pulseTimer,subDest='';
-function readerHeader(){
- const color=palette[section.id][2];
+function readerHeader(sectionForHeader=section,previous=history.state?.origin){
+ const current=sectionForHeader;
+ const color=palette[current.id][2];
  $('reader').style.setProperty('--light',color);
  $('progress').style.background=color;
- $('crumb').textContent=section.title;
- $('crumb').title=section.title;
- $('crumb').dataset.go=section.id;
- const previous=history.state?.origin;
+ $('crumb').textContent=current.title;
+ $('crumb').title=current.title;
+ $('crumb').dataset.go=current.id;
+
  const backText=previous?bi('Назад к предыдущему пункту','Назад до попереднього пункту'):bi('Назад к папкам','Назад до папок');
  label($('back'),backText);
  label($('tocToggle'),tr('toc'));
@@ -1912,19 +1924,22 @@ function pageScroll(){
  $('reader').querySelector('.read-bar').style.setProperty('--read',ratio);
  if(id!==focusedId){
   rememberRow(id);focusedId=id;setAdjacent(current);
-  const links=$$('.rail'),target=links.find(n=>n.dataset.go===id),nav=$('contents');
-  nav.querySelector('[aria-current=true]')?.setAttribute('aria-current','false');
-  target?.setAttribute('aria-current','true');
-  if(target&&nav.clientHeight){
+  const nav=$('contents'),target=nav.children[section.items.indexOf(current)];
+  const active=nav.querySelector('[aria-current=true]');
+  if(active!==target){
+   active?.setAttribute('aria-current','false');
+   target?.setAttribute('aria-current','true')
+  }
+  if(target&&target===nav.firstElementChild){if(active!==target)nav.scrollTop=0}
+  else if(target&&nav.clientHeight){
    const y=target.getBoundingClientRect().top-nav.getBoundingClientRect().top;
    if(y<0||y+target.offsetHeight>nav.clientHeight)nav.scrollTop+=y-nav.clientHeight/2;
   }
  }
 }
-window.addEventListener('scroll',()=>{
- if(!queuedScroll){queuedScroll=true;requestAnimationFrame(()=>{queuedScroll=false;pageScroll()})}
-},{passive:true});
+window.addEventListener('scroll',scheduleScroll,{passive:true});
 function route(){
+ flightTicket=0;
  const prepared=readySection;
  readySection=null;
  $('desk').inert=false;$('desk').classList.remove('staging');
@@ -1944,12 +1959,22 @@ function route(){
    changeView('reader');watchPaper();
   }
   if(entering&&!point&&prepared===s){
-   readerHeader();
+   flightTicket=ticket;
+   focusedId=hashFor(s,s.items[0]);
+   $('top').hidden=true;
    window.scrollTo({top:0,behavior:'instant'});
-   documentMotion();
+   const arrival=documentMotion();
    requestAnimationFrame(()=>{
-    if(ticket!==revision||section!==s)return;
-    focusHeading($('chapter').querySelector('h1'));pageScroll()
+    if(ticket===revision&&section===s)focusHeading($('chapter').querySelector('h1'))
+   });
+   Promise.resolve(arrival).then(()=>{
+    if(flightTicket!==ticket)return;
+    flightTicket=0;
+    if(ticket===revision&&section===s){
+     if(scrollY===0)rememberRow(focusedId,0);
+     else focusedId='';
+     scheduleScroll()
+    }
    })
   }else{jump(point);if(entering)documentMotion()}
  }else{
@@ -1972,13 +1997,13 @@ function route(){
   section=null;catalog();changeView('library');
   if(storedLimit>available&&visibleRows.length&& !$('results').hidden)resultPage(storedLimit);
   if(storedScroll)$('results').scrollTop=storedScroll;
-  requestAnimationFrame(fitList);
+  if(!$('drop').hidden||!$('recent').hidden)requestAnimationFrame(fitList);
   const restore=()=>{
    if(document.body.dataset.view!=='library')return;
    const source=lastButton&&$$('[data-go]',$('library')).find(el=>el.dataset.go===lastButton);
    if(source)source.focus({preventScroll:true});
    else if(document.activeElement===document.body)focusHeading($('library').querySelector('h1'));
-   if(scrollY!==returnY)window.scrollTo({top:returnY,behavior:'instant'});
+   window.scrollTo({top:returnY,behavior:'instant'});
    if(source)folderMotion(source,true);
    pageScroll()
   };
@@ -2062,6 +2087,7 @@ async function chooseLanguage(next){
 }
 function changeLanguage(next){
  if(document.body.dataset.view==='entry')return chooseLanguage(next);
+ if(flightTicket){flightTicket=0;stopMotion()}
  const y=scrollY, listY=$('results').scrollTop, limit=available;
  const anchor=section&&rowByKey(focusedId)?.a.number;
  const top=anchor&&$('rule-'+anchor)?.getBoundingClientRect().top;
@@ -2864,8 +2890,14 @@ function situations(q){
  if(q.number||!q.raw)return [];
  return [...new Set(story.filter(([pattern])=>pattern.test(q.raw)).flatMap(s=>s[1].split(' ')))];
 }
+const examplesByRule=new Map();
+for(const item of story){
+ const number=item[1].split(' ')[0];
+ if(!examplesByRule.has(number))examplesByRule.set(number,[]);
+ examplesByRule.get(number).push(item)
+}
 function examples(a){
- const items=story.filter(s=>s[1].split(' ')[0]===a.label);
+ const items=examplesByRule.get(a.label)||[];
  if(!items.length)return '';
  return '<details class="sample"><summary>'+T('Пример ситуации','Приклад ситуації')+'</summary>'+items.map(s=>'<p>'+T(s[2],s[3])+' · '+esc(a.paragraphs[0])+'</p>').join('')+'</details>'
 }
@@ -2873,18 +2905,18 @@ function extras(a){
  return examples(a)+'<div class="actions">'+action('share',T('Поделиться','Поділитися'),'arrow-up-right')+action('error',T('Сообщить об ошибке','Повідомити про помилку'),'flag')+'</div>'
 }
 let installEvt, trail=readArray('trail'), timerTrail, currentRead;
-function rememberRow(key){
+function rememberRow(key,delay=250){
  clearTimeout(timerTrail);
  currentRead=key;
  timerTrail=setTimeout(()=>{
- if(!section||!rowByKey(key))return;
+ if(!section||section.id!==key.split(':')[0]||!rowByKey(key)||leaving||flightTicket)return;
  trail=[key,...trail.filter(x=>x!==key)].slice(0,24);
  save('trail',JSON.stringify(trail));saveOffset()
- },250)
+ },delay)
 }
 function rowByKey(key){return index.find(r=>r.key===key)}
 function saveOffset(){
- if(!section||trail[0]!==currentRead)return;
+ if(!section||flightTicket||leaving||trail[0]!==currentRead)return;
  const a=rowByKey(currentRead)?.a,el=a&&$('rule-'+a.number);
  if(el)save('resume',JSON.stringify([currentRead,Math.max(0,Math.round(150-el.getBoundingClientRect().top))]))
 }
