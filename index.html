@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="base-uri 'none'; object-src 'none'; form-action 'self'; worker-src 'self'; script-src 'sha256-T/jAnmn0cFwbs+Zc1CzLqecHToiMusmBr/DMjyA+ScY=' 'sha256-Bd+S1n+QUHtwd5EHF36XgIIIIw0GNLbHok5Mq78Iw0c='; connect-src 'self' https://i.ibb.co data: blob:; frame-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="base-uri 'none'; object-src 'none'; form-action 'self'; worker-src 'self'; script-src 'sha256-T/jAnmn0cFwbs+Zc1CzLqecHToiMusmBr/DMjyA+ScY=' 'sha256-5b1TAcw9p+wFuWorX0/n1Nfl77gaDg16YjLik8D7BNw='; connect-src 'self' https://i.ibb.co data: blob:; frame-src 'none'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b0d12">
 <meta name="description" content="Усі правила Chernihiv RP українською та російською. Пошук за пунктом, порушенням або покаранням, карта зон і збережені правила.">
@@ -1026,6 +1026,13 @@ body button:focus-visible{outline:2px solid #a8dfff;outline-offset:3px}
 /* Keep the full popover interactive, including on short screens. */
 body:has(:is(#filters,#recent,#prefs):not([hidden]),#toc.open) #dock{display:none}
 body[data-view=reader] #shelf.warming{content-visibility:visible;visibility:hidden}
+/* Keep the folder rim crisp without stacked blur passes on catalogue reveal. */
+@media(min-width:851px){
+ .folder .pocket{box-shadow:inset 0 1px 1px #ffffff26,0 5px 13px -9px var(--aura)}
+ .folder .pocket:after,.folder .total:before{box-shadow:none}
+ .folder .folder-back{box-shadow:inset 0 1px #ffffff35}
+ .folder .pocket b{text-shadow:0 1px 1px #0004}
+}
 #reader #paper.exact-jump>.article{content-visibility:visible}
 #reader .reading{--paper:#faf9f4;--print:#1a2c40;--rule:#ced5d7;--light:color-mix(in srgb,var(--section-tone,#386da4) 57%,#102038)}
 #reader #chapter{background:linear-gradient(115deg,color-mix(in srgb,var(--section-tone,#386da4) 9%,#fff),transparent 82%)}
@@ -1517,6 +1524,7 @@ function localize(){
   idle(build)
  });
  }else ({index,byLabel,vocabulary}=indexes.get(lang));
+ warmArticles();
  searchControls();kitMenu();$('summary').innerHTML=quantity(sectionData().length,1)+'<i></i>'+quantity(index.length);
  shareHint();
  $('stats').textContent=tr('sections')+' · '+sectionData().length+'    /    '+tr('points')+' · '+index.length+'    /    '+tr('subpoints')+' · '+index.reduce((n,r)=>n+r.subpoints.length,0);
@@ -1810,6 +1818,26 @@ function linkedRules(a){
 }
 // Cache only unfiltered content. Search highlights and bookmark controls are live.
 const articleBodies=new WeakMap();
+let warmJob=0;
+function warmArticles(){
+ if(!window.requestIdleCallback)return;
+ const job=++warmJob,rows=index;
+ let i=0;
+ function step(deadline){
+  if(job!==warmJob||rows!==index||i>=rows.length)return;
+  if(query.raw||document.body.dataset.view!=='library')return;
+  if(opening||flightTicket||leaving||docRuns.size){
+   setTimeout(()=>{if(job===warmJob&&rows===index)requestIdleCallback(step)},350);
+   return
+  }
+  const end=performance.now()+1.5;
+  while(i<rows.length&&deadline.timeRemaining()>3&&performance.now()<end){
+   articleBody(rows[i++].a)
+  }
+  if(i<rows.length)requestIdleCallback(step)
+ }
+ requestIdleCallback(step)
+}
 function articleBody(a){
  if(!query.raw&&articleBodies.has(a))return articleBodies.get(a);
  const text='<h2>'+highlight(a.title)+'</h2>'+(a.updated?stamp():'')+ruleMeta(a)+paragraphs(a)+linkedRules(a)+extras(a);
@@ -1858,12 +1886,12 @@ function measureLaunch(target,ticket){
  if(rect.width>0&&point.vw===innerWidth&&point.vh===innerHeight)
   point.box={width:rect.width,left:rect.left,top:header.height+rect.top}
 }
-function folderMotion(tile,reverse=false){
+function folderMotion(tile,reverse=false,geometry=null){
  if(!canMove()||!tile?.matches('.folder'))return;
  const paper=tile.querySelector('.sheet'),pocket=tile.querySelector('.pocket');
- const reuse=reverse&&launchPoint?.key===tile.dataset.go&&launchPoint.vw===innerWidth&&launchPoint.vh===innerHeight;
+ const reuse=geometry&&geometry.key===tile.dataset.go;
  const rect=reuse?null:tile.getBoundingClientRect();
- const lift=reuse?launchPoint.lift:Math.max(32,Math.min(88,rect.height*.42,rect.top-22));
+ const lift=reuse?geometry.lift:Math.max(32,Math.min(88,rect.height*.42,rect.top-22));
  if(!reverse)launchPoint={key:tile.dataset.go,lift,x:rect.left+rect.width*.56,y:Math.max(12,rect.top+19-lift),width:rect.width*.7,vw:innerWidth,vh:innerHeight};
  const ms=reverse?200:215;
  motion(pocket,[{transform:'perspective(500px) rotateX(0deg)'},{transform:'perspective(500px) rotateX(-24deg) translateY(5px)'}],ms,0,reverse);
@@ -1902,11 +1930,14 @@ function watchPaper(){
   for(const e of entries){
    if(!e.isIntersecting)continue;
    observer.unobserve(e.target);
+   if(e.target.classList.contains('article')){
+    for(const el of $$('.subrules li,.part,.part+p',e.target))observer.observe(el)
+   }
    if(flightTicket||e.target.matches('.selected,.part-hit')||e.target.closest('.selected'))continue;
    motion(e.target,[{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'translateY(0)'}],245,Math.min(order++,5)*32)
   }
  });
- for(const el of $$('#paper>.article,#paper .subrules li,#paper .part,#paper .part+p'))observer.observe(el)
+ for(const el of $('paper').children)observer.observe(el)
 }
 // Transformed bounds aren't reading positions. Sample once when the flight ends.
 let readySection=null,flightTicket=0;
@@ -2044,8 +2075,9 @@ function jump(point){
 }
 function pageScroll(){
  const reading=document.body.dataset.view==='reader';
- const h=reading?document.documentElement.scrollHeight-innerHeight:0;
- const hideTop=scrollY<Math.min(360,innerHeight*.65);
+ const y=scrollY,vh=innerHeight;
+ const h=reading?document.documentElement.scrollHeight-vh:0;
+ const hideTop=y<Math.min(360,vh*.65);
  if($('top').hidden!==hideTop)$('top').hidden=hideTop;
  if(!reading||!section)return;
  let current=section.items[0];
@@ -2155,6 +2187,8 @@ function route(){
   restoreLibrary()
  }
  function restoreLibrary(){
+  // Read viewport dimensions before exposing the catalogue, then batch all writes.
+  const geometry=launchPoint&&launchPoint.vw===innerWidth&&launchPoint.vh===innerHeight?launchPoint:null;
   stopMotion();
   // Plain folder visits keep the grid intact. Rebuild searches and changed filters.
   const sameGrid=section&&lastButton&&catalogLang===lang&&!savedOnly&&!folderScope&&!filterType&&
@@ -2170,10 +2204,10 @@ function route(){
   const restore=()=>{
    if(document.body.dataset.view!=='library')return;
    const source=lastButton&&$('library').querySelector('[data-go="'+CSS.escape(lastButton)+'"]');
+   if(source)folderMotion(source,true,geometry);
+   window.scrollTo({top:returnY,behavior:'instant'});
    if(source)source.focus({preventScroll:true});
    else if(document.activeElement===document.body)focusHeading($('library').querySelector('h1'));
-   window.scrollTo({top:returnY,behavior:'instant'});
-   if(source)folderMotion(source,true);
    scheduleScroll()
   };
   if(lastButton||returnY)restore();
@@ -3090,7 +3124,9 @@ function rememberRow(key,delay=250){
  timerTrail=setTimeout(()=>{
  if(!section||section.id!==key.split(':')[0]||!rowByKey(key)||leaving||flightTicket)return;
  trail=[key,...trail.filter(x=>x!==key)].slice(0,24);
- save('trail',JSON.stringify(trail));saveOffset()
+ save('trail',JSON.stringify(trail));saveOffset();
+ // Keep the clipped shelf current so returning doesn't rebuild its controls.
+ if(lastButton&&catalogLang===lang)refreshResume()
  },delay)
 }
 function rowByKey(key){return index.find(r=>r.key===key)}
@@ -3103,12 +3139,15 @@ window.addEventListener('pagehide',saveOffset);
 let scrollEndTimer;
 window.addEventListener('scroll',()=>{clearTimeout(scrollEndTimer);scrollEndTimer=setTimeout(saveOffset,200)},{passive:true});
 let lastResume;
-function shortcuts(){
+function refreshResume(){
  const last=rowByKey(trail[0]);
  const resumeMarkup=(last?action('resume',T('Продолжить','Продовжити')+' · '+last.a.label+' '+last.a.title,'book-open'):'')+(get('noticed','')!=='3.0'?action('version',T('Что нового','Що нового')+' · 3.0','history'):'');
  if(resumeMarkup!==lastResume){
   $('resumeBox').innerHTML=resumeMarkup;lastResume=resumeMarkup
  }
+}
+function shortcuts(){
+ refreshResume();
  if(!$('dock').children.length||$('dock').lang!==lang){
  $('dock').lang=lang;
  $('dock').innerHTML=[['home',T('Главная','Головна'),'layout-grid'],['find',T('Поиск','Пошук'),'search'],['stars',T('Избранное','Обране'),'bookmark'],['calc',T('Расчёт','Розрахунок'),'coins'],['options',T('Ещё','Ще'),'sliders-horizontal']].map(s=>action(...s)).join('');
