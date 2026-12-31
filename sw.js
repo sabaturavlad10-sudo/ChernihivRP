@@ -1,4 +1,4 @@
-const cacheName='cr-rules-3.0.2',assets=['/','/app.webmanifest','/app192.png','/app512.png','/winter-wide.webp','/winter-tall.webp','/winter-logo.webp'];
+const cacheName='cr-rules-3.0.3',assets=['/','/app.webmanifest','/app192.png','/app512.png','/winter-wide.webp','/winter-tall.webp','/winter-logo.webp'];
 const mapURL='https://i.ibb.co/rKsLYpds/4d9a8374-8628-4aa5-90ca-0757af14af21.png';
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const c=await caches.open(cacheName);

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="base-uri 'none'; object-src 'none'; form-action 'self'; worker-src 'self'; script-src 'sha256-5yDSuuhxMbzWUmGgeglBTuKNDFm+Chw5tWri12B4qpk='; connect-src 'self' https://i.ibb.co data: blob:; frame-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="base-uri 'none'; object-src 'none'; form-action 'self'; worker-src 'self'; script-src 'sha256-eiPk3o8v5oY16/Z8g0t33WQVqOVSALn/Z+tdsTi/NF8='; connect-src 'self' https://i.ibb.co data: blob:; frame-src 'none'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b0d12">
 <meta name="description" content="Усі правила Chernihiv RP українською та російською. Пошук за пунктом, порушенням або покаранням, карта зон і збережені правила.">
@@ -827,6 +827,10 @@ body :is(button:not(:disabled),.related a,summary,select,.find):active{scale:1!i
  body :is(button,.related a,summary,select,.find):active{transform:none!important}
 }
 body.no-motion :is(button,.related a,summary,select,.find):active{transform:none!important}
+/* Skip layout and paint for offscreen rules. Keep native anchors and find-in-page. */
+#paper>.article{content-visibility:auto;contain-intrinsic-block-size:auto 460px}
+@media(max-width:600px){#paper>.article{contain-intrinsic-block-size:auto 850px}}
+@media print{#paper>.article{content-visibility:visible}}
 </style>
 <link rel="manifest" href="/app.webmanifest"><link rel="apple-touch-icon" href="/app192.png"></head>
 <body data-view="pending"><nav id="dock" hidden></nav>
@@ -1279,7 +1283,7 @@ function changeView(name){
  $('home').disabled=name==='entry';
  if(name!==prior&&name==='library')reveal($('mainGroup').querySelector('h2'));
  if(name!==prior)reveal(name==='reader'?$('chapter'):name==='entry'?$('entry').querySelector('.intro'):$('library').querySelector('.catalog-hero'));
- pageScroll();
+ if(name!=='reader')pageScroll();
 }
 /* === Sanctions: tokenize complete words once for search and rendering. === */
 const sanctions={
