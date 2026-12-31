@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="base-uri 'none'; object-src 'none'; form-action 'self'; worker-src 'self'; script-src 'sha256-T/jAnmn0cFwbs+Zc1CzLqecHToiMusmBr/DMjyA+ScY=' 'sha256-KFXmN2ZiRForQqMnCuoXS/OA4fXhfBR5X1Ee7KqQs/0='; connect-src 'self' https://i.ibb.co data: blob:; frame-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="base-uri 'none'; object-src 'none'; form-action 'self'; worker-src 'self'; script-src 'sha256-T/jAnmn0cFwbs+Zc1CzLqecHToiMusmBr/DMjyA+ScY=' 'sha256-dUk5ihgsRc1NLxCXAbizaLnedV6OUSJvfnNjqTngn0Q='; connect-src 'self' https://i.ibb.co data: blob:; frame-src 'none'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b0d12">
 <meta name="description" content="Усі правила Chernihiv RP українською та російською. Пошук за пунктом, порушенням або покаранням, карта зон і збережені правила.">
@@ -1123,6 +1123,14 @@ body[data-theme=black] #library .tools .tabs button[aria-pressed=true]{backgroun
  body:not(.no-motion) #reader #toc.open{animation:menu-in .2s var(--ease);transform-origin:top right}
 }
 .folder.doc-motion .sheet{transform-origin:50% 0}
+
+/* Keep the visible page in place while the shelf resumes its scroll position. */
+html:has(#desk.returning){overflow-anchor:none;scroll-behavior:auto}
+#desk.returning #returnShade{position:absolute;inset:0;background:var(--base);opacity:0}
+#desk.returning{position:fixed;inset:0;overflow:clip;pointer-events:none;z-index:120}
+#desk.returning #reader[hidden]{display:block!important}
+#desk.returning :is(.read-bar,#toc){display:none!important}
+#desk.returning #reader .reading{position:fixed;top:var(--from-y);left:var(--from-x);width:var(--from-w);margin:0}
 </style>
 <link rel="manifest" href="/app.webmanifest"><link rel="apple-touch-icon" href="/app192.png"></head>
 <body data-view="entry"><nav id="dock" hidden></nav>
@@ -1446,7 +1454,7 @@ document.addEventListener('click',earlyLanguage);
  <section id="results" hidden></section>
  <footer class="credits"><span>© 2026 CHERNIHIV RP</span><span id="stats"></span></footer>
 </main>
-</div><div id="desk"><main id="reader" class="wrap" hidden>
+</div><div id="desk"><div id="returnShade" aria-hidden="true"></div><main id="reader" class="wrap" hidden>
  <div class="read-bar">
   <button id="back" class="glass small"><svg class="ic arrow-left" aria-hidden="true"><use href="#i-arrow-left"/></svg><span data-t="back"></span></button>
   <button id="crumb"></button><span id="where"></span>
@@ -1927,32 +1935,29 @@ function measureLaunch(target,ticket){
  if(rect.width>0&&point.vw===innerWidth&&point.vh===innerHeight)
   point.box={width:rect.width,left:rect.left,top:header.height+rect.top}
 }
-function folderMotion(tile,reverse=false,geometry=null){
- if(!canMove()||!tile?.matches('.folder'))return;
+function folderMotion(tile,reverse=false,delay=0){
+ if(!canMove()||!tile?.matches('.folder')||document.body.classList.contains('compact'))return;
  const paper=tile.querySelector('.sheet'),pocket=tile.querySelector('.pocket');
- const reuse=geometry&&geometry.key===tile.dataset.go;
- const rect=reuse?null:tile.getBoundingClientRect();
- const lift=reuse?geometry.lift:Math.max(36,Math.min(100,rect.height*.48,rect.top-52));
- const side=reuse?geometry.side:Math.max(-1,Math.min(1,(rect.left+rect.width/2-innerWidth/2)/(innerWidth*.44)));
+ const rect=tile.getBoundingClientRect();
+ const lift=Math.max(36,Math.min(100,rect.height*.48,rect.top-52));
+ const side=Math.max(-1,Math.min(1,(rect.left+rect.width/2-innerWidth/2)/(innerWidth*.44)));
  const tilt=side*5-1,drift=-side*13;
- if(!reverse){
-  const w=paper.offsetWidth||rect.width*.67;
-  launchPoint={key:tile.dataset.go,lift,side,
+ const w=paper.offsetWidth||rect.width*.67;
+ launchPoint={key:tile.dataset.go,lift,side,
    x:rect.left+(paper.offsetLeft||rect.width*.24)+w/2+drift,
    y:Math.max(8,rect.top+(paper.offsetTop||20)-lift-3),
-   width:w,vw:innerWidth,vh:innerHeight}
- }
+   width:w,vw:innerWidth,vh:innerHeight};
  const from=reverse?'translateY(0) rotate(2deg)':getComputedStyle(paper).transform;
- const ms=reverse?190:235;
- motion(pocket,[{transform:'perspective(600px) rotateX(0deg)'},{transform:'perspective(600px) rotateX(-29deg) translateY(4px)'}],ms,0,reverse,'cubic-bezier(.21,.76,.25,1)');
- motion(paper,[{transform:from},{transform:'translate3d('+drift+'px,-'+lift+'px,0) rotate('+tilt+'deg)'}],ms,0,reverse,'cubic-bezier(.28,.06,.29,1)');
- return motion(tile,[{transform:'translateY(0) scale(1)'},{transform:'translateY(-3px) scale(.99)'}],ms,0,reverse)
+ const ms=reverse?245:235;
+ motion(pocket,[{transform:'perspective(600px) rotateX(0deg)'},{transform:'perspective(600px) rotateX(-29deg) translateY(4px)'}],ms,delay,reverse,'cubic-bezier(.21,.76,.25,1)');
+ motion(paper,[{transform:from},{transform:'translate3d('+drift+'px,-'+lift+'px,0) rotate('+tilt+'deg)'}],ms,delay,reverse,'cubic-bezier(.28,.06,.29,1)');
+ return motion(tile,[{transform:'translateY(0) scale(1)'},{transform:'translateY(-3px) scale(.99)'}],ms,delay,reverse)
 }
-function documentMotion(reverse=false){
+function documentMotion(reverse=false,origin=null){
  if(!canMove())return;
  const sheet=readingSheet,point=launchPoint;
  const staged=!reverse&&point?.key===section.id&&point?.vw===innerWidth&&point?.vh===innerHeight&&point?.box;
- const box=staged||sheet.getBoundingClientRect();
+ const box=origin||staged||sheet.getBoundingClientRect();
  if(point)point.box=null;
  if(!point||point.key!==lastButton||point.vw!==innerWidth||point.vh!==innerHeight||(!reverse&&point.key!==section.id)){
   sheet.style.clipPath='';sheet.classList.remove('flying');
@@ -1972,7 +1977,12 @@ function documentMotion(reverse=false){
   {transform:pose(dx*.32,dy*.32-Math.min(32,innerHeight*.036),tilt*.36,scale+(1-scale)*.68),opacity:1,offset:.43,easing:'cubic-bezier(.18,.38,.24,1)'},
   {transform:pose(0,0,0,1),opacity:1}
  ];
- const done=motion(sheet,frames,reverse?325:455,0,reverse,'linear');
+ // Blend into the raised miniature before the pocket settles.
+ if(reverse){
+  frames[0].opacity=0;
+  frames.splice(1,0,{offset:.17,opacity:1});
+ }
+ const done=motion(sheet,frames,reverse?400:455,0,reverse,'linear');
  return done.then(()=>{if(!docRuns.has(sheet)){sheet.classList.remove('flying');sheet.style.clipPath=''}})
 }
 function watchPaper(){
@@ -2165,7 +2175,15 @@ function pageScroll(){
  }
 }
 window.addEventListener('scroll',scheduleScroll,{passive:true});
+function finishReturn(){
+ const desk=$('desk');
+ desk.classList.remove('returning');
+ for(const k of ['--from-y','--from-x','--from-w'])desk.style.removeProperty(k);
+ $('reader').inert=false;
+ leaving=false
+}
 function route(){
+ if(leaving){stopMotion();finishReturn()}
  flightTicket=0;
  const prepared=readySection;
  readySection=null;
@@ -2224,23 +2242,23 @@ function route(){
    }
   }
  }else{
-  if(document.body.dataset.view==='reader'&&canMove()&&lastButton){
-   leaving=true;
-   stopMotion();
-   const exit=documentMotion(true);
-   requestAnimationFrame(()=>{if(leaving&&ticket===revision)$('reader').inert=true});
-   exit.then(()=>{
-    if(ticket!==revision)return;
-    leaving=false;$('reader').inert=false;
-    restoreLibrary()
-   });
-   return
+  let origin=null;
+  if(document.body.dataset.view==='reader'&&section){
+   if(canMove()&&lastButton&&!document.body.classList.contains('compact')){
+    stopMotion();
+    window.scrollTo({top:scrollY,behavior:'instant'});
+    origin=readingSheet.getBoundingClientRect();
+    leaving=true;
+    $('reader').inert=true;
+    desk.style.setProperty('--from-y',origin.top+'px');
+    desk.style.setProperty('--from-x',origin.left+'px');
+    desk.style.setProperty('--from-w',origin.width+'px');
+    desk.classList.add('returning')
+   }
   }
-  restoreLibrary()
+  restoreLibrary(origin)
  }
- function restoreLibrary(){
-  // Read viewport dimensions before exposing the catalogue, then batch all writes.
-  const geometry=launchPoint&&launchPoint.vw===innerWidth&&launchPoint.vh===innerHeight?launchPoint:null;
+ function restoreLibrary(origin){
   stopMotion();
   // Plain folder visits keep the grid intact. Rebuild searches and changed filters.
   const sameGrid=section&&lastButton&&catalogLang===lang&&!savedOnly&&!folderScope&&!filterType&&
@@ -2255,8 +2273,28 @@ function route(){
   const restore=()=>{
    if(document.body.dataset.view!=='library')return;
    const source=lastButton&&$('library').querySelector('[data-go="'+CSS.escape(lastButton)+'"]');
-   if(source)folderMotion(source,true,geometry);
    window.scrollTo({top:returnY,behavior:'instant'});
+   if(source?.matches('.folder')&&source.getClientRects().length){
+    const r=source.getBoundingClientRect();
+    if(r.top<90||r.top>innerHeight-125)source.scrollIntoView({block:'center',behavior:'instant'})
+   }
+   if(origin){
+    launchPoint=null;
+    if(source?.matches('.folder')&&source.getClientRects().length){
+     const restingY=scrollY;
+     folderMotion(source,true,365);
+     // A pending smooth scroll can deliver one last offset after history.back().
+     requestAnimationFrame(()=>{
+      if(ticket===revision&&leaving&&Math.abs(scrollY-restingY)>1)
+       window.scrollTo({top:restingY,behavior:'instant'})
+     })
+    }
+    motion($('returnShade'),[{opacity:1},{opacity:0}],290,0,false,'ease-out');
+    Promise.resolve(documentMotion(true,origin)).then(()=>{
+     if(ticket!==revision)return;
+     finishReturn();scheduleScroll()
+    })
+   }
    if(source)source.focus({preventScroll:true});
    else if(document.activeElement===document.body)focusHeading($('library').querySelector('h1'));
    scheduleScroll()
@@ -2294,6 +2332,7 @@ function navigate(key,origin=''){
 }
 function goBack(){
  if(leaving)return;
+ if(!lastButton&&section&&!query.raw&&!savedOnly&&!filterType&&!folderScope)lastButton=section.id;
  if(history.state?.fromList)history.back();else navigate('');
 }
 const nextFrame=()=>new Promise(resolve=>requestAnimationFrame(()=>resolve()));
