@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="base-uri 'none'; object-src 'none'; form-action 'self'; script-src 'sha256-e3L6vBE1MFbacyXYp/y6bM3QlHp/5wyGWpTdFc3d4j8='; connect-src 'self' https://i.ibb.co data: blob:; frame-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="base-uri 'none'; object-src 'none'; form-action 'self'; worker-src 'self'; script-src 'sha256-3jl2zwe709NmDhXpEfnQpKuckjcXHw4QDW7CnLpwJG4='; connect-src 'self' https://i.ibb.co data: blob:; frame-src 'none'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b0d12">
 <meta name="description" content="Усі правила Chernihiv RP українською та російською. Пошук за пунктом, порушенням або покаранням, карта зон і збережені правила.">
@@ -805,6 +805,9 @@ body[data-view=library]{--hue:#81baff!important}
 .no-motion #boot{display:none}
 @media(prefers-reduced-motion:reduce){#boot{display:none}}
 @media(max-width:720px){#kits button{font-size:12px;gap:5px}#kb .pairs .ic{display:none}#dock{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--panel)}}
+@media (max-width:850px), (pointer:coarse){
+ #recent:not([hidden]){position:static;margin-top:10px}
+}
 </style>
 <link rel="manifest" href="/app.webmanifest"><link rel="apple-touch-icon" href="/app192.png"></head>
 <body data-view="library"><div id="boot" aria-hidden="true">CR</div><nav id="dock" hidden></nav>
@@ -2216,7 +2219,11 @@ $('home').onclick=()=>{
 };
 $('back').onclick=goBack;
 $('top').onclick=()=>window.scrollTo({top:0,behavior:winter.still()?'instant':'smooth'});
-$('clear').onclick=()=>{folderScope='';$('search').value='';catalog();$('search').focus();showHistory()};
+$('clear').onclick=()=>{
+ folderScope='';$('search').value='';closeMenus();catalog();
+ if(matchMedia('(max-width:850px), (pointer:coarse)').matches){$('search').blur();return}
+ $('search').focus();showHistory()
+};
 $('all').onclick=()=>clearSearch();
 $('saved').onclick=()=>{savedOnly=!savedOnly;procedureOnly=false;catalog()};
 $('procedureTab').onclick=()=>{folderScope='';procedureOnly=true;savedOnly=false;catalog()};
