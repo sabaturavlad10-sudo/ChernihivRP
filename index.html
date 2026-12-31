@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="base-uri 'none'; object-src 'none'; form-action 'self'; worker-src 'self'; script-src 'sha256-T/jAnmn0cFwbs+Zc1CzLqecHToiMusmBr/DMjyA+ScY=' 'sha256-d/JqZ0vwcaRKm93uCOLowHDeJypt2hoZa2Qf01DXNcg='; connect-src 'self' https://i.ibb.co data: blob:; frame-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="base-uri 'none'; object-src 'none'; form-action 'self'; worker-src 'self'; script-src 'sha256-T/jAnmn0cFwbs+Zc1CzLqecHToiMusmBr/DMjyA+ScY=' 'sha256-wMSttG/qWhANeV+h9vgmYA380uDW0e7uuBSr0hYLPas='; connect-src 'self' https://i.ibb.co data: blob:; frame-src 'none'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b0d12">
 <meta name="description" content="Усі правила Chernihiv RP українською та російською. Пошук за пунктом, порушенням або покаранням, карта зон і збережені правила.">
@@ -1064,24 +1064,44 @@ body:has(:is(#filters,#recent,#prefs):not([hidden]),#toc.open) #dock{display:non
 #reader #paper .badge:is(.kick,.custody),.severity-key span:is(.kick,.custody){background:#ffe1c5;color:#8b3807}
 #reader #paper .badge.ban,.severity-key span.ban{background:#ffdedf;color:#932438}
 #reader #paper .badge.permanent,.severity-key span.permanent{background:#811837;color:white}
-body.night-paper #reader .reading{--paper:#111b2b;--print:#dbe6f6;--rule:#34455d;--light:color-mix(in srgb,var(--section-tone,#587dc9) 35%,#e5f3ff);box-shadow:0 1px 0 #56677d,0 5px 0 -2px #28374c;border-radius:6px}
-body.night-paper #reader #chapter{background:linear-gradient(125deg,#1c2d46,#121c2c)}
-body.night-paper #reader #chapter:after{background:linear-gradient(45deg,#384c65,#607592 48%,#0b101b 50%)}
-body.night-paper #reader :is(#chapter h1,#paper h2,.imprint strong){color:#f5f8ff}
-body.night-paper #reader :is(#chapter>p,.chapter-id small,.imprint small,#paper .rule-meta,#paper .rule-meta strong,#next:before){color:#b7c8df}
-body.night-paper #reader #next:before{color:#b7c8df}
-body.night-paper #reader #paper :is(.point,.related a,.actions button,.revised,.robbery-details>div,.art-row button:hover,.art-row [aria-pressed=true]),body.night-paper #reader .doc-actions button{background:#1c3049;color:#d8eaff;border-color:#3f5776}
-body.night-paper #reader #paper :is(.related b,.related button,.robbery-details dt,.robbery-details dd){color:#d5e6ff}
-body.night-paper #reader #paper :is(.exception,.penalty){background:#302739;border-left-color:#ffb67a}
+body.night-paper #reader .reading{--paper:#131519;--print:#ced2db;--rule:#30343c;--light:color-mix(in srgb,var(--section-tone,#587dc9) 35%,#e5f3ff);box-shadow:0 1px 0 #3d424a,0 5px 0 -2px #21242b;border-radius:6px}
+body.night-paper #reader #chapter{background:linear-gradient(125deg,#1b1e24,#131519)}
+body.night-paper #reader #chapter:after{background:linear-gradient(45deg,#242932,#454c57 48%,#000000 50%)}
+body.night-paper #reader :is(#chapter h1,#paper h2,.imprint strong){color:#e1e4eb}
+body.night-paper #reader :is(#chapter>p,.chapter-id small,.imprint small,#paper .rule-meta,#paper .rule-meta strong,#next:before){color:#aeb6c3}
+body.night-paper #reader #next:before{color:#aeb6c3}
+body.night-paper #reader #paper :is(.point,.related a,.actions button,.revised,.robbery-details>div,.art-row button:hover,.art-row [aria-pressed=true]),body.night-paper #reader .doc-actions button{background:#222834;color:#c6d6eb;border-color:#3a4656}
+body.night-paper #reader #paper :is(.related b,.related button,.robbery-details dt,.robbery-details dd){color:#bfcee1}
+body.night-paper #reader #paper :is(.exception,.penalty){background:#282124;border-left-color:#ffb67a}
 body.night-paper #reader #paper .allow{background:#113530;border-color:#52cfad}
 body.night-paper #reader #paper .forbid{background:#35232f;border-color:#ff8096}
-body.night-paper #reader .doc-actions button:first-child,body.night-paper #reader #next button,body.night-paper #nightPaper{background:#25477a;color:white;border-color:#6194d6}
-body.night-paper #reader #paper .part-hit,body.night-paper #reader #paper .part-hit :is(.subpoint-number,b){background:#364963;color:#fff}
+body.night-paper #reader .doc-actions button:first-child,body.night-paper #reader #next button,body.night-paper #nightPaper{background:#223956;color:white;border-color:#416180}
+body.night-paper #reader #paper .part-hit,body.night-paper #reader #paper .part-hit :is(.subpoint-number,b){background:#28394d;color:#fff}
 body.night-paper #reader #paper .art-row{border-color:var(--rule)}
 .severity-key{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
 .severity-key span{padding:5px 9px;border-radius:7px;font-size:12px;font-weight:750}
-body.night-paper #reader #chapter .doc-actions button[data-copy]{background:#192e4a;color:#ecf4ff}
+body.night-paper #reader #chapter .doc-actions button[data-copy]{background:#202733;color:#c8d6e7}
 #reader .pin-part:focus-visible{outline:2px solid var(--light)}
+
+/* Dim the preview as well as the open page, including during the folder transition. */
+body.night-paper .folder .sheet{background:linear-gradient(120deg,#434d5a,#2a313b);border-color:#728198;box-shadow:0 -3px 0 -1px #202732,0 -5px 0 -2px #535f70}
+body.night-paper .folder .sheet i{background:#8ea0b7}
+body.night-paper .folder .sheet i:first-child{background:#b3c4db}
+body.night-paper .folder .sheet:after{color:#bccbdb;border-color:#98adc5}
+body.night-paper .folder.doc-motion .sheet:before{border-color:#9cb1c8;background:repeating-linear-gradient(transparent 0 7px,#a1b4cd70 7px 9px)}
+body.night-paper #reader .reading mark{background:#554420;color:#ffe6a2}
+body.night-paper #reader #paper .badge{color:#c2d0df;background:#293442}
+body.night-paper #reader #paper :is(.penalty,.exception){color:#dcd4d4}
+body.night-paper #reader #paper .badge:is(.duration,.warn,.caution){color:#f3cf8b;background:#3c301c}
+body.night-paper #reader #paper .badge:is(.fine,.discipline){color:#acd6ff;background:#1c334c}
+body.night-paper #reader #paper .badge:is(.kick,.custody){color:#ffc594;background:#422d21}
+body.night-paper #reader #paper .badge.ban{color:#ffb6bc;background:#46242f}
+body.night-paper #reader #paper .badge.permanent{color:#ffd2dc;background:#69213a}
+body.night-paper #reader .map-preview span{background:#1c2531;color:#cad6e3}
+body.night-paper #reader #paper .pin-part[aria-pressed=true]{background:#263b54;color:#c0deff}
+body[data-theme=black]:not([data-view=entry]) :is(.environment,#header,.read-bar){background:#000}
+body[data-theme=black] #kits button:not(:hover){background:#1b1e29;border-color:#353947}
+body[data-theme=black] #library .tools .tabs button[aria-pressed=true]{background:#253b57;border-color:#456185}
 </style>
 <link rel="manifest" href="/app.webmanifest"><link rel="apple-touch-icon" href="/app192.png"></head>
 <body data-view="entry"><nav id="dock" hidden></nav>
@@ -3162,16 +3182,16 @@ function dockState(){
 }
 function stylePage(){
  const b=document.body;
- b.classList.toggle('night-paper',pref('paper','day')==='night');
+ b.classList.toggle('night-paper',pref('paper','night')==='night');
  if($('nightPaper'))$('nightPaper').setAttribute('aria-pressed',String(b.classList.contains('night-paper')));
- b.dataset.theme=pref('theme','graphite');
+ b.dataset.theme=pref('theme','black');
  b.classList.toggle('compact',pref('compact','0')==='1');
  b.classList.toggle('reading',pref('reading','0')==='1');
  b.style.setProperty('--textSize',Math.max(15,Math.min(23,+pref('size','17')||17))+'px');
  b.style.setProperty('--power',Math.min(1,Math.max(0,+pref('power','.55'))));
 }
 function options(){
- const choices=[['paper',T('Документы','Документи'),[['day',T('Светлые','Світлі')],['night',T('Ночные','Нічні')]],'day'],['theme',T('Тема','Тема'),[['graphite','Graphite'],['black','AMOLED'],['blue','Midnight Blue']],'graphite'],['size',T('Размер текста','Розмір тексту'),[15,16,17,18,20,23].map(i=>[String(i),i+' px']),'17'],['power',T('Свечение','Сяйво'),[['0','0%'],['.3','30%'],['.55','55%'],['1','100%']],'.55'],...['compact','reading','vibrate','gestures'].map((n,i)=>[n,[T('Компактные папки','Компактні папки'),T('Режим чтения','Режим читання'),T('Вибрация','Вібрація'),T('Свайпы','Свайпи')][i],[['1',T('Вкл','Так')],['0',T('Выкл','Ні')]],i<2?'0':'1'])];
+ const choices=[['paper',T('Документы','Документи'),[['day',T('Светлые','Світлі')],['night',T('Ночные','Нічні')]],'night'],['theme',T('Тема','Тема'),[['graphite','Graphite'],['black','AMOLED'],['blue','Midnight Blue']],'black'],['size',T('Размер текста','Розмір тексту'),[15,16,17,18,20,23].map(i=>[String(i),i+' px']),'17'],['power',T('Свечение','Сяйво'),[['0','0%'],['.3','30%'],['.55','55%'],['1','100%']],'.55'],...['compact','reading','vibrate','gestures'].map((n,i)=>[n,[T('Компактные папки','Компактні папки'),T('Режим чтения','Режим читання'),T('Вибрация','Вібрація'),T('Свайпы','Свайпи')][i],[['1',T('Вкл','Так')],['0',T('Выкл','Ні')]],i<2?'0':'1'])];
  panel(T('Настройки','Налаштування'),'<div class="pairs">'+action('trail',T('История','Історія'),'history')+action('zones',T('Карта','Мапа'),'map')+action('admin',T('Администратор','Адміністратор'),'shield-check')+action('exam',T('Экзамен','Іспит'),'book-open')+'</div>'+choices.map(([id,n,opts,d])=>'<label class="settingRow">'+n+'<select data-opt="'+id+'">'+opts.map(([k,v])=>'<option value="'+k+'" '+(pref(id,d)===k?'selected':'')+'>'+v+'</option>').join('')+'</select></label>').join('')+
  action('effects',T('Снег и анимации','Сніг та анімації'))+action('version',T('История изменений','Історія змін'))+action('install',T('Установить приложение','Встановити застосунок'))+'<p id="offline"></p><small>'+T('Короткий свайп листает пункты. Длинный свайп или свайп по шапке документа меняет раздел в группе. Свайп от левого края возвращает назад.','Короткий свайп гортає пункти. Довгий свайп або свайп по шапці документа змінює розділ у групі. Свайп від лівого краю повертає назад.')+'</small>');
  $$('[data-opt]').forEach(el=>el.onchange=()=>{put(el.dataset.opt,el.value);stylePage();if(section)pageScroll()});
