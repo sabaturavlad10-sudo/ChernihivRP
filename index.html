@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="base-uri 'none'; object-src 'none'; form-action 'self'; worker-src 'self'; script-src 'sha256-T/jAnmn0cFwbs+Zc1CzLqecHToiMusmBr/DMjyA+ScY=' 'sha256-5b1TAcw9p+wFuWorX0/n1Nfl77gaDg16YjLik8D7BNw='; connect-src 'self' https://i.ibb.co data: blob:; frame-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="base-uri 'none'; object-src 'none'; form-action 'self'; worker-src 'self'; script-src 'sha256-T/jAnmn0cFwbs+Zc1CzLqecHToiMusmBr/DMjyA+ScY=' 'sha256-d/JqZ0vwcaRKm93uCOLowHDeJypt2hoZa2Qf01DXNcg='; connect-src 'self' https://i.ibb.co data: blob:; frame-src 'none'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b0d12">
 <meta name="description" content="Усі правила Chernihiv RP українською та російською. Пошук за пунктом, порушенням або покаранням, карта зон і збережені правила.">
@@ -1025,7 +1025,7 @@ body button:focus-visible{outline:2px solid #a8dfff;outline-offset:3px}
 
 /* Keep the full popover interactive, including on short screens. */
 body:has(:is(#filters,#recent,#prefs):not([hidden]),#toc.open) #dock{display:none}
-body[data-view=reader] #shelf.warming{content-visibility:visible;visibility:hidden}
+
 /* Keep the folder rim crisp without stacked blur passes on catalogue reveal. */
 @media(min-width:851px){
  .folder .pocket{box-shadow:inset 0 1px 1px #ffffff26,0 5px 13px -9px var(--aura)}
@@ -1956,15 +1956,16 @@ async function prepareReader(tile,ticket){
  setAdjacent(target.items[0]);
  $('contents').firstElementChild?.setAttribute('aria-current','true');
  $('reader').querySelector('.read-bar').style.setProperty('--read',0);
- const paper=$('paper');
+ const paper=$('paper'),desk=$('desk');
+ desk.inert=true;desk.classList.add('staging');
+ // Let the browser lay out the heading before adding rule cards.
+ await nextFrame();
+ if(ticket!==revision||document.body.dataset.view!=='library')return;
+ measureLaunch(target,ticket);
  for(let start=0;start<target.items.length;start+=4){
   if(start)await nextFrame();
   if(ticket!==revision||document.body.dataset.view!=='library'||!sectionData().includes(target))return;
   paper.insertAdjacentHTML('beforeend',target.items.slice(start,start+4).map(a=>renderArticle(a,target)).join(''));
-  if(!start){
-   $('desk').inert=true;$('desk').classList.add('staging');
-   requestAnimationFrame(()=>measureLaunch(target,ticket))
-  }
  }
  readySection=target
 }
@@ -2083,7 +2084,7 @@ function pageScroll(){
  let current=section.items[0];
  let lo=0,hi=section.items.length;
  const threshold=$('reader').querySelector('.read-bar').getBoundingClientRect().bottom+56;
- while(lo<hi){
+ while(y>0&&lo<hi){
   const mid=(lo+hi)>>1,item=section.items[mid];
   if($('rule-'+item.number).getBoundingClientRect().top>threshold)hi=mid;else lo=mid+1;
  }
@@ -2152,10 +2153,6 @@ function route(){
     if(flightTicket!==ticket)return;
     flightTicket=0;
     if(ticket===revision&&section===s){
-     idle(()=>{
-      if(ticket===revision&&section===s&&!leaving&&lastButton&&catalogLang===lang)
-       $('shelf').classList.add('warming')
-     });
      if(scrollY===0)rememberRow(focusedId,0);
      else focusedId='';
      scheduleScroll()
@@ -2196,7 +2193,6 @@ function route(){
   section=null;
   if(sameGrid){const count=String(bookmarks.size||'');if($('savedCount').textContent!==count)$('savedCount').textContent=count}
   else catalog();
-  $('shelf').classList.remove('warming');
   changeView('library');
   if(storedLimit>available&&visibleRows.length&& !$('results').hidden)resultPage(storedLimit);
   if(storedScroll)$('results').scrollTop=storedScroll;
