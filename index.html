@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="base-uri 'none'; object-src 'none'; form-action 'self'; worker-src 'self'; script-src 'sha256-T/jAnmn0cFwbs+Zc1CzLqecHToiMusmBr/DMjyA+ScY=' 'sha256-PNeGtQNRJdP9KEzYAvllrf8fWgBZ2O5KF5e9O2oWAg0='; connect-src 'self' https://i.ibb.co data: blob:; frame-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="base-uri 'none'; object-src 'none'; form-action 'self'; worker-src 'self'; script-src 'sha256-T/jAnmn0cFwbs+Zc1CzLqecHToiMusmBr/DMjyA+ScY=' 'sha256-B8BZ7qAw+hxPgBm7HfL7AdtVWVJTo8PcvbLWgTk8csI='; connect-src 'self' https://i.ibb.co data: blob:; frame-src 'none'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b0d12">
 <meta name="description" content="Усі правила Chernihiv RP українською та російською. Пошук за пунктом, порушенням або покаранням, карта зон і збережені правила.">
@@ -1022,6 +1022,25 @@ body button:focus-visible{outline:2px solid #a8dfff;outline-offset:3px}
 @keyframes menu-in{from{opacity:0;transform:translateY(-5px) scale(.975)}to{opacity:1;transform:none}}
 @keyframes shade-in{from{opacity:0}to{opacity:1}}
 @keyframes select-icon{0%{transform:scale(.88)}55%{transform:translateY(-1px) scale(1.09)}100%{transform:none}}
+
+/* Keep the full popover interactive, including on short screens. */
+body:has(:is(#filters,#recent,#prefs):not([hidden]),#toc.open) #dock{display:none}
+body[data-view=reader] #shelf.warming{content-visibility:visible;visibility:hidden}
+#reader #paper.exact-jump>.article{content-visibility:visible}
+#reader .reading{--paper:#faf9f4;--print:#1a2c40;--rule:#ced5d7;--light:color-mix(in srgb,var(--section-tone,#386da4) 57%,#102038)}
+#reader #chapter{background:linear-gradient(115deg,color-mix(in srgb,var(--section-tone,#386da4) 9%,#fff),transparent 82%)}
+#reader .doc-actions button:first-child,#reader #next button{background:var(--light);border-color:var(--light)}
+#reader #paper .point{color:var(--light);background:color-mix(in srgb,var(--light) 9%,white);padding:4px 8px;border-radius:6px}
+#reader #paper>.selected{background:transparent;box-shadow:none}
+#reader #paper>.article:before{border:none;border-left:3px solid var(--light);background:linear-gradient(90deg,color-mix(in srgb,var(--light) 10%,transparent),transparent 93%);transform-origin:left}
+#reader #paper>.selected:before{animation:rule-focus 1.55s ease-out;opacity:1}
+@keyframes rule-focus{0%{opacity:0;transform:scaleX(.35)}18%,65%{opacity:1;transform:none}100%{opacity:0}}
+#reader .rail[aria-current=true]{box-shadow:inset 3px 0 var(--light)}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.no-motion) #reader #paper>.selected .point{animation:point-in .32s var(--ease)}
+ body:not(.no-motion) #reader .rail[aria-current=true] b{animation:point-in .24s var(--ease)}
+}
+@keyframes point-in{from{opacity:.62;transform:translateX(-6px)}to{opacity:1;transform:none}}
 </style>
 <link rel="manifest" href="/app.webmanifest"><link rel="apple-touch-icon" href="/app192.png"></head>
 <body data-view="entry"><nav id="dock" hidden></nav>
@@ -1804,9 +1823,10 @@ function measureLaunch(target,ticket){
 function folderMotion(tile,reverse=false){
  if(!canMove()||!tile?.matches('.folder'))return;
  const paper=tile.querySelector('.sheet'),pocket=tile.querySelector('.pocket');
- const rect=tile.getBoundingClientRect();
- const lift=Math.max(32,Math.min(88,rect.height*.42,rect.top-22));
- if(!reverse)launchPoint={key:tile.dataset.go,x:rect.left+rect.width*.56,y:Math.max(12,rect.top+19-lift),width:rect.width*.7,vw:innerWidth,vh:innerHeight};
+ const reuse=reverse&&launchPoint?.key===tile.dataset.go&&launchPoint.vw===innerWidth&&launchPoint.vh===innerHeight;
+ const rect=reuse?null:tile.getBoundingClientRect();
+ const lift=reuse?launchPoint.lift:Math.max(32,Math.min(88,rect.height*.42,rect.top-22));
+ if(!reverse)launchPoint={key:tile.dataset.go,lift,x:rect.left+rect.width*.56,y:Math.max(12,rect.top+19-lift),width:rect.width*.7,vw:innerWidth,vh:innerHeight};
  const ms=reverse?200:215;
  motion(pocket,[{transform:'perspective(500px) rotateX(0deg)'},{transform:'perspective(500px) rotateX(-24deg) translateY(5px)'}],ms,0,reverse);
  motion(paper,[{transform:'translateY(-6px) rotate(1deg)'},{transform:'translateY(-'+lift+'px) rotate(-6deg)'}],ms,0,reverse);
@@ -1905,6 +1925,8 @@ function renderSection(section,prepare=false){
  '<p class="section-caption">'+esc(section.description)+'</p>'+actions+
  (section.id==='zones'?'<button class="map-preview" id="openMap"><img src="'+MAP+'" alt="'+tr('map')+'"><span>'+tr('caption')+icon('expand')+'</span></button>':'');
  $('reader').style.setProperty('--light',palette[section.id][2]);
+ readingSheet.style.setProperty('--section-tone',palette[section.id][0]);
+ $('paper').classList.remove('exact-jump');
  if(prepare)$('paper').replaceChildren();
  else $('paper').innerHTML=section.items.map(a=>renderArticle(a,section)).join('');
  $('allFolders').onclick=()=>history.state?.origin?navigate(''):goBack();
@@ -1960,7 +1982,8 @@ function focusRule(node){
  node.classList.add('selected');
  clearTimeout(pulseTimer);
  pulseTimer=setTimeout(()=>node.classList.remove('selected'),1550);
- animateOnce(node,[{opacity:.58,transform:'translateY(3px)'},{opacity:1,transform:'none'}],170);
+ const title=node.querySelector('h2');
+ animateOnce(title,[{opacity:.7,transform:'translateY(5px)'},{opacity:1,transform:'none'}],260);
 }
 function jump(point){
  $$('.article.selected').forEach(el=>el.classList.remove('selected'));
@@ -1973,6 +1996,7 @@ function jump(point){
    dest.classList.add('part-hit');
    setTimeout(()=>dest.classList.remove('part-hit'),2200)
   }
+  $('paper').classList.add('exact-jump');
   dest.scrollIntoView({block:'start',behavior:'instant'});
   target.tabIndex=-1;target.focus({preventScroll:true});focusRule(target)
  }else{window.scrollTo({top:0,behavior:'instant'});focusHeading($('chapter').querySelector('h1'))}
@@ -2015,6 +2039,7 @@ function pageScroll(){
 }
 window.addEventListener('scroll',scheduleScroll,{passive:true});
 function route(){
+ $('shelf').classList.remove('warming');
  flightTicket=0;
  const prepared=readySection;
  readySection=null;
@@ -2057,13 +2082,30 @@ function route(){
      scheduleScroll()
     }
    })
-  }else{jump(point);if(entering)documentMotion()}
+  }else{
+   jump(point);
+   if(entering){
+    const arrival=documentMotion();
+    if(arrival){
+     flightTicket=ticket;
+     arrival.then(()=>{if(flightTicket===ticket){flightTicket=0;scheduleScroll()}})
+    }
+   }
+  }
  }else{
   if(document.body.dataset.view==='reader'&&canMove()&&lastButton){
    leaving=true;
    stopMotion();
    const exit=documentMotion(true);
-   requestAnimationFrame(()=>{if(leaving&&ticket===revision)$('reader').inert=true});
+   // Prepare the clipped catalogue while the paper is still in flight.
+   requestAnimationFrame(()=>{
+    if(!leaving||ticket!==revision)return;
+    $('reader').inert=true;
+    if(lastButton&&catalogLang===lang){
+     shortcuts();
+     $('shelf').classList.add('warming')
+    }
+   });
    exit.then(()=>{
     if(ticket!==revision)return;
     leaving=false;$('reader').inert=false;
@@ -2081,6 +2123,7 @@ function route(){
   section=null;
   if(sameGrid)$('savedCount').textContent=bookmarks.size||'';
   else catalog();
+  $('shelf').classList.remove('warming');
   changeView('library');
   if(storedLimit>available&&visibleRows.length&& !$('results').hidden)resultPage(storedLimit);
   if(storedScroll)$('results').scrollTop=storedScroll;
@@ -2092,7 +2135,7 @@ function route(){
    else if(document.activeElement===document.body)focusHeading($('library').querySelector('h1'));
    window.scrollTo({top:returnY,behavior:'instant'});
    if(source)folderMotion(source,true);
-   pageScroll()
+   scheduleScroll()
   };
   if(lastButton||returnY)restore();
   else{
