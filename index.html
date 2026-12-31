@@ -977,6 +977,51 @@ body:not(.compact) .grid .folder.doc-motion{content-visibility:visible;overflow:
 .folder.doc-motion .sheet{height:76%;box-shadow:0 2px 12px #10162538}
 .folder .sheet i:first-child{margin-right:26px}
 .folder.doc-motion .sheet:before{content:"";position:absolute;top:42px;left:12%;right:12%;height:38px;border-top:2px solid #324a60;background:repeating-linear-gradient(transparent 0 7px,#38495750 7px 9px)}
+/* Graphite surfaces and sapphire selection */
+body[data-theme=graphite]{--base:#0b101b;--panel:#161f31;--sky:#9acbff;--muted:#b0bfd5}
+body[data-theme=graphite][data-view=library] .environment{--hue:#638ef7!important}
+body[data-theme=graphite] :is(.find,.popover,#kit,#kit header,#kits button,#kb button,#header .glass,.tools #filter:not([aria-expanded=true]),.tools .tabs button[aria-pressed=false]){
+ background-color:var(--panel);border-color:#aecaff30;color:#e0ebff
+}
+body[data-theme=graphite] .tabs{background:#0e1728;border-color:#aecaff30}
+body[data-theme=graphite] #kits .ic{color:#92c8ff}
+body[data-theme=graphite] .find:focus-within{border-color:#84bcff;background:#192942}
+#library .tools .tabs button[aria-pressed=true],#library .tools #filter[aria-expanded=true],body #dock button[aria-pressed=true],#library #filters button[aria-pressed=true]{
+ background:#25477a;color:#f4f9ff;border-color:#82bcff99
+}
+body #dock button[aria-pressed=true] .ic,.tools .tabs button[aria-pressed=true] .ic{color:#aadfff}
+body:not(.compact) .folder .pocket{
+ background:radial-gradient(ellipse at top left,var(--aura),transparent 70%),linear-gradient(155deg,color-mix(in srgb,var(--tab) 78%,#1c3155),var(--ink) 65%,color-mix(in srgb,var(--ink) 74%,#0b1224))
+}
+#entry .choice{background:linear-gradient(135deg,#bcdeff26,transparent 53%),#143463d9;border-color:#b2e0ff85;border-top-color:#def6ffcc}
+body button:focus-visible{outline:2px solid #a8dfff;outline-offset:3px}
+@media(hover:hover) and (pointer:fine){
+ body[data-theme=graphite] :is(#kits button,#kb button,#header .glass,.tools #filter:not([aria-expanded=true]),.tools .tabs button[aria-pressed=false]):enabled:hover{
+  background-color:#203552;border-color:#7db9ff91;color:white
+ }
+ #entry .choice:hover{background-color:#214e88}
+}
+/* Short press, softer release. Keep the paper flight in control of its own transform. */
+@media(prefers-reduced-motion:no-preference){
+ body:not(.no-motion) :is(button:not(.folder),.related a,summary,.find,select){
+  transition-property:transform,opacity,background-color,border-color,color!important;
+  transition-duration:265ms,160ms,165ms,165ms,145ms;
+  transition-timing-function:cubic-bezier(.2,.86,.28,1.14),ease-out,ease-out,ease-out,ease-out!important
+ }
+ body:not(.no-motion) :is(button:enabled,.related a,summary,.find,select):active{
+  transform:scale(var(--press,.965))!important;transition-duration:72ms;transition-timing-function:ease-out!important
+ }
+ body :is(.choice,.result,.rail,.find,#kits button,.folder){--press:.985}
+ body :is(.bare,.square,#dock button){--press:.935}
+ body:not(.no-motion) .folder:not(.doc-motion):not(:active){transition-duration:260ms}
+ body:not(.no-motion) .popover{transform-origin:top right;animation:menu-in 205ms var(--ease)}
+ body:not(.no-motion) #recent{transform-origin:top left}
+ body:not(.no-motion) dialog[open]::backdrop{animation:shade-in 180ms ease-out}
+ body:not(.no-motion) :is(#dock,.tabs) button[aria-pressed=true] .ic{animation:select-icon 270ms var(--ease)}
+}
+@keyframes menu-in{from{opacity:0;transform:translateY(-5px) scale(.975)}to{opacity:1;transform:none}}
+@keyframes shade-in{from{opacity:0}to{opacity:1}}
+@keyframes select-icon{0%{transform:scale(.88)}55%{transform:translateY(-1px) scale(1.09)}100%{transform:none}}
 </style>
 <link rel="manifest" href="/app.webmanifest"><link rel="apple-touch-icon" href="/app192.png"></head>
 <body data-view="entry"><nav id="dock" hidden></nav>
