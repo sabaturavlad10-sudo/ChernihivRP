@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="base-uri 'none'; object-src 'none'; form-action 'self'; worker-src 'self'; script-src 'sha256-T/jAnmn0cFwbs+Zc1CzLqecHToiMusmBr/DMjyA+ScY=' 'sha256-WGAultTmWm5648pU88Na/DOr+v7mcU1Gj9FcNrRWpSI='; connect-src 'self' https://i.ibb.co data: blob:; frame-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="base-uri 'none'; object-src 'none'; form-action 'self'; worker-src 'self'; script-src 'sha256-T/jAnmn0cFwbs+Zc1CzLqecHToiMusmBr/DMjyA+ScY=' 'sha256-wxkz0t3kD6YZtFof8eMf5sewnfWktYJ0GaypwOz9j3g='; connect-src 'self' https://i.ibb.co data: blob:; frame-src 'none'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b0d12">
 <meta name="description" content="Усі правила Chernihiv RP українською та російською. Пошук за пунктом, порушенням або покаранням, карта зон і збережені правила.">
-<meta name="cr-release" content="3.0.6">
+<meta name="cr-release" content="3.0.7">
 <title>Chernihiv RP · Правила сервера</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 50'%3E%3Crect width='50' height='50' rx='12' fill='%23071c37'/%3E%3Cpath fill='%23a0ecff' d='M39 10H21C6 10 2 40 15 40H32L34 32H20C16 32 18 18 23 18H37Z'/%3E%3C/svg%3E">
 <style>
@@ -902,6 +902,77 @@ body[data-view=reader]{overscroll-behavior-y:contain}
 }
 body[data-view=reader] #shelf{content-visibility:hidden;height:0;overflow:clip}
 #desk.staging #reader[hidden]{display:block!important}
+/* Printed section on the graphite desk */
+#reader .reading{
+ --paper:#f6f3e9;--print:#1c2b39;--light:#244c6b;--rule:#c7c6ba;
+ --edge:clamp(20px,3.6vw,48px);--inset:var(--edge);
+ color:var(--print);background:var(--paper);border:0;border-radius:3px;
+ box-shadow:0 1px 0 #b7b2a4,0 4px 0 -1px #e2dfd4,0 8px 0 -3px #bbb9b1,0 16px 35px #0005;
+}
+#reader #chapter{position:relative;padding-top:clamp(21px,3vw,35px);background:linear-gradient(105deg,#fff9,transparent 70%);border-bottom:1px solid var(--rule)}
+#reader #chapter:after{content:"";position:absolute;top:0;right:0;width:clamp(24px,3vw,39px);aspect-ratio:1;background:linear-gradient(45deg,#c2bdad,#e6e1d5 48%,#111720 50%);box-shadow:-2px 3px 4px #392d1b26;border-radius:0 0 0 3px}
+.imprint{display:flex;gap:13px;align-items:center;padding:0 8px 15px 0;margin-bottom:19px;border-bottom:3px double var(--light)}
+.imprint strong{display:block;letter-spacing:.14em;font-size:clamp(14px,1.4vw,18px);line-height:1.25}
+.imprint small{display:block;color:#53616a;letter-spacing:.13em;text-transform:uppercase;font-size:10px;font-weight:750;margin-top:4px}
+.seal{flex:none;width:58px;height:58px;transform:rotate(-13deg);color:var(--light);opacity:.94}
+#reader #chapter .chapter-id{margin:0 0 12px;letter-spacing:.12em;color:var(--light);font:700 12px/1.35 ui-monospace,monospace}
+#reader .chapter-id small{color:#51606b;font:600 13px Manrope,sans-serif}
+#reader .chapter-id .ic{width:18px;height:18px}
+#reader #chapter h1,#reader #paper h2{font-family:Georgia,"Times New Roman",serif;color:#182936;letter-spacing:-.025em;line-height:1.1}
+#reader #chapter h1{font-size:clamp(29px,3.6vw,46px);margin-bottom:13px}
+#reader #chapter>p{color:#4b5963;line-height:1.55}
+#reader #chapter p+p{margin-top:6px}
+#reader .doc-actions button{color:var(--light);border:1px solid #aeb9bc;border-radius:6px;background:#ffffff40}
+#reader .doc-actions button:first-child,#reader #next button{color:#fff;background:#223f56;border-color:#223f56;border-radius:6px}
+#reader .doc-actions button:hover{box-shadow:inset 0 0 0 1px var(--light)}
+#reader #paper>.article{border-bottom:1px solid var(--rule);padding-block:clamp(20px,2.5vw,32px)}
+#reader #paper h2{font-size:clamp(23px,2.2vw,31px);margin-top:8px}
+#reader #paper :is(p,li){color:var(--print);line-height:1.68}
+#reader #paper .rule-meta{color:#495866;border-color:var(--rule)}
+#reader #paper :is(.part b,.art-row button,.related strong,.fileTag){color:var(--light)}
+#reader #paper .art-row button:hover,#reader #paper .art-row [aria-pressed=true]{background:#244c6b18}
+#reader #paper .fileTag{background:none;padding:3px 0;font-size:12px}
+#reader #paper .art-row{border-bottom:1px solid #263e532b;margin-bottom:10px}
+#reader #paper .point{font:700 14px/1.4 ui-monospace,monospace}
+#reader #paper :is(.part,li,.actions){border-color:var(--rule)}
+#reader #paper :is(.actions button,.related a,.robbery-details>div,.revised){background:#244c6b0b;border:1px solid #244c6b30;color:#27465e;border-radius:6px}
+#reader #paper :is(.robbery-details dt,.robbery-details dd,.related b,.related button){color:#224763}
+#reader #paper :is(.exception,.penalty){background:#e9e7dd;border-left:3px solid #8b5036;border-radius:2px}
+#reader #paper p.allow{background:#2165390e;border-color:#277654}
+#reader #paper p.forbid{border-color:#a04937}
+#reader #paper .badge{color:#253d52;background:#dbe2e5;border-radius:3px}
+#reader #paper :is(.ban,.permanent,.kick){color:#842d28;background:#f3dad1}
+#reader #paper .fine{color:#17503f;background:#d5e6da}
+#reader #paper :is(.duration,.warn,.caution){color:#694817;background:#eee0bd}
+#reader .reading mark,#reader #paper .part-hit{color:#202c36;background:#f9db82;box-shadow:none}
+#reader .reading :focus-visible{outline-color:#22628d}
+#reader #paper>.selected{background:#fdefbf}
+#reader .reading .map-preview span{color:#fff;background:#243f54}
+#reader #next{justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:center}
+#next:before{content:'CHERNIHIV RP  /  3.0';font:600 11px monospace;letter-spacing:.09em;color:#53616a}
+.folder .sheet{background:#f6f3e9;border-radius:3px;box-shadow:0 -3px 0 -1px #bdb9ae,0 -5px 0 -2px #eae6da}
+.folder .sheet i{background:#63758a55}
+.folder .sheet i:first-child{background:#25446a88}
+.folder .sheet:after{content:'CR';position:absolute;right:7%;top:8px;border:2px double #34567488;border-radius:50%;width:23px;line-height:21px;color:#345674;text-align:center;font:bold 10px/20px Georgia,serif;transform:rotate(-15deg)}
+.folder .pocket{transform-origin:50% 100%}
+#reader .reading.flying{clip-path:inset(var(--crop) 0 max(0px,100% - var(--crop) - 110vh) 0);will-change:transform,opacity}
+@media(max-width:600px){
+ #reader .reading{--edge:clamp(15px,5vw,22px)}
+ #reader .seal{width:46px;height:46px}
+ .imprint{gap:10px;padding-bottom:11px;margin-bottom:15px}
+ .imprint small{font-size:9px;letter-spacing:.09em}
+ #reader .doc-actions{grid-template-columns:1fr 1fr;margin-top:16px}
+ #reader .doc-actions button{font-size:12px;flex-direction:row;min-height:44px;flex-wrap:nowrap;padding:7px}
+ #reader .doc-actions .ic{flex:none;width:15px}
+ #reader .doc-actions button span{line-height:1.2}
+}
+@media(prefers-reduced-motion:reduce){#reader .reading.flying{will-change:auto;clip-path:none}}
+#desk{overflow-x:clip}
+/* The active folder must not clip its paper at the grid cell edge. */
+body:not(.compact) .grid .folder.doc-motion{content-visibility:visible;overflow:visible;z-index:4}
+.folder.doc-motion .sheet{height:76%;box-shadow:0 2px 12px #10162538}
+.folder .sheet i:first-child{margin-right:26px}
+.folder.doc-motion .sheet:before{content:"";position:absolute;top:42px;left:12%;right:12%;height:38px;border-top:2px solid #324a60;background:repeating-linear-gradient(transparent 0 7px,#38495750 7px 9px)}
 </style>
 <link rel="manifest" href="/app.webmanifest"><link rel="apple-touch-icon" href="/app192.png"></head>
 <body data-view="entry"><nav id="dock" hidden></nav>
@@ -1657,17 +1728,38 @@ function stopMotion(){
  for(const fx of docRuns.values())fx.cancel()
 }
 docMedia.addEventListener?.('change',stopMotion);
+// Map the real paper to the mouth of the pressed folder, in viewport coordinates.
+let launchPoint=null;
 function folderMotion(tile,reverse=false){
  if(!canMove()||!tile?.matches('.folder'))return;
- motion(tile.querySelector('.sheet'),[{transform:'translateY(-5px) rotate(1deg)'},{transform:'translateY(-25px) rotate(-3deg)'}],150,0,reverse);
- return motion(tile,[{transform:'translateY(0) scale(1)'},{transform:'translateY(-4px) scale(.965)'}],150,0,reverse)
+ const paper=tile.querySelector('.sheet'),pocket=tile.querySelector('.pocket');
+ const rect=tile.getBoundingClientRect();
+ const lift=Math.max(32,Math.min(88,rect.height*.42,rect.top-22));
+ if(!reverse)launchPoint={key:tile.dataset.go,x:rect.left+rect.width*.56,y:Math.max(12,rect.top+19-lift),width:rect.width*.7,vw:innerWidth,vh:innerHeight};
+ const ms=reverse?200:215;
+ motion(pocket,[{transform:'perspective(500px) rotateX(0deg)'},{transform:'perspective(500px) rotateX(-24deg) translateY(5px)'}],ms,0,reverse);
+ motion(paper,[{transform:'translateY(-6px) rotate(1deg)'},{transform:'translateY(-'+lift+'px) rotate(-6deg)'}],ms,0,reverse);
+ return motion(tile,[{transform:'translateY(0) scale(1)'},{transform:'translateY(-3px) scale(.975)'}],ms,0,reverse)
 }
 function documentMotion(reverse=false){
  if(!canMove())return;
- const sheet=$('reader').querySelector('.reading');
- const pivot=Math.max(0,innerHeight*.45-sheet.getBoundingClientRect().top);
- sheet.style.transformOrigin='50% '+pivot+'px';
- return motion(sheet,[{transform:'translateY(20px) scale(.94)',opacity:0},{transform:'translateY(0) scale(1)',opacity:1}],reverse?235:365,0,reverse)
+ const sheet=$('reader').querySelector('.reading'),box=sheet.getBoundingClientRect();
+ const point=launchPoint;
+ if(!point||point.key!==lastButton||point.vw!==innerWidth||point.vh!==innerHeight||(!reverse&&point.key!==section.id)){
+  sheet.style.transformOrigin='50% '+Math.max(0,innerHeight*.45-box.top)+'px';
+  return motion(sheet,[{transform:'translateY(20px) scale(.94)',opacity:0},{transform:'translateY(0) scale(1)',opacity:1}],reverse?220:330,0,reverse)
+ }
+ const crop=Math.max(0,-box.top),dx=point.x-box.left-box.width/2,dy=point.y-box.top-crop;
+ const scale=Math.min(.58,point.width/box.width);
+ sheet.style.transformOrigin='50% '+crop+'px';
+ sheet.style.setProperty('--crop',crop+'px');
+ sheet.classList.add('flying');
+ const frames=[
+  {transform:'translate3d('+dx+'px,'+dy+'px,0) rotate(-6deg) scale('+scale+')',opacity:.88},
+  {transform:'translate3d(0,0,0) rotate(0deg) scale(1)',opacity:1}
+ ];
+ const done=motion(sheet,frames,reverse?320:465,0,reverse);
+ return done.then(()=>{if(!docRuns.has(sheet))sheet.classList.remove('flying')})
 }
 function watchPaper(){
  cascade?.disconnect();
@@ -1692,10 +1784,10 @@ async function prepareReader(tile,ticket){
  if(ticket!==revision||document.body.dataset.view!=='library')return;
  renderSection(target,true);
  const paper=$('paper');
- for(let start=0;start<target.items.length;start+=6){
+ for(let start=0;start<target.items.length;start+=4){
   if(start)await nextFrame();
   if(ticket!==revision||document.body.dataset.view!=='library'||!sectionData().includes(target))return;
-  paper.insertAdjacentHTML('beforeend',target.items.slice(start,start+6).map(a=>renderArticle(a,target)).join(''));
+  paper.insertAdjacentHTML('beforeend',target.items.slice(start,start+4).map(a=>renderArticle(a,target)).join(''));
   if(!start){$('desk').inert=true;$('desk').classList.add('staging')}
  }
  readySection=target
@@ -1719,7 +1811,9 @@ function renderSection(section,prepare=false){
  const copy=bi('Скопировать ссылку на раздел','Скопіювати посилання на розділ');
  const actions='<div class="doc-actions"><button type="button" id="allFolders">'+icon('arrow-left')+folders+'</button><button type="button" data-copy="'+section.id+'" title="'+copy+'" aria-label="'+copy+'">'+icon('link')+bi('Копировать ссылку','Копіювати посилання')+'</button></div>';
  const ix=sectionData().indexOf(section),group=sectionData().filter(s=>isProcedure(s)===isProcedure(section)),next=group[group.indexOf(section)+1];
- $('chapter').innerHTML='<span class="chapter-id">'+icon('scroll-text')+tr('section')+' '+String(ix+1).padStart(2,'0')+'<small>'+quantity(section.items.length)+'</small></span><h1 tabindex="-1">'+esc(section.title)+'</h1>'+
+ const stampCR='<svg class="seal" aria-hidden="true" viewBox="0 0 80 80" fill="none" stroke="currentColor"><circle cx="40" cy="40" r="38" stroke-width="2"/><circle cx="40" cy="40" r="34" stroke-dasharray="1 2"/><circle cx="40" cy="40" r="29"/><path d="M21 53H59M21 27H59"/><g fill="currentColor" stroke="none" text-anchor="middle"><text x="40" y="49" font-family="Georgia,serif" font-weight="bold" font-size="26">CR</text><path d="M40 13l2 4 5 1-4 3 1 5-4-3-4 3 1-5-4-3 5-1z"/><text x="40" y="64" font-size="10" font-weight="bold">3.0</text></g></svg>';
+ const imprint='<div class="imprint">'+stampCR+'<div><strong>CHERNIHIV RP</strong><small>'+tr('title')+' · 3.0</small></div></div>';
+ $('chapter').innerHTML=imprint+'<span class="chapter-id">'+icon('scroll-text')+tr('section')+' '+String(ix+1).padStart(2,'0')+'<small>'+quantity(section.items.length)+'</small></span><h1 tabindex="-1">'+esc(section.title)+'</h1>'+
  (['crime','traffic','public'].includes(section.id)?'<p>'+tr('note')+'</p>':'')+
  '<p class="section-caption">'+esc(section.description)+'</p>'+actions+
  (section.id==='zones'?'<button class="map-preview" id="openMap"><img src="'+MAP+'" alt="'+tr('map')+'"><span>'+tr('caption')+icon('expand')+'</span></button>':'');
@@ -1882,9 +1976,10 @@ function route(){
   const restore=()=>{
    if(document.body.dataset.view!=='library')return;
    const source=lastButton&&$$('[data-go]',$('library')).find(el=>el.dataset.go===lastButton);
-   if(source){source.focus({preventScroll:true});folderMotion(source,true)}
+   if(source)source.focus({preventScroll:true});
    else if(document.activeElement===document.body)focusHeading($('library').querySelector('h1'));
    if(scrollY!==returnY)window.scrollTo({top:returnY,behavior:'instant'});
+   if(source)folderMotion(source,true);
    pageScroll()
   };
   if(lastButton||returnY)restore();
@@ -1900,6 +1995,7 @@ function navigate(key,origin=''){
  if(document.body.dataset.view==='entry')return;
  const fromList=document.body.dataset.view==='library';
  if(fromList){
+  if(launchPoint?.key!==key)launchPoint=null;
   returnY=scrollY;lastButton=key;rememberSearch();
   storedScroll=$('results').scrollTop;storedLimit=available;
   if(document.activeElement===$('search'))$('search').blur();
