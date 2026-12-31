@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="base-uri 'none'; object-src 'none'; form-action 'self'; worker-src 'self'; script-src 'sha256-T/jAnmn0cFwbs+Zc1CzLqecHToiMusmBr/DMjyA+ScY=' 'sha256-wMSttG/qWhANeV+h9vgmYA380uDW0e7uuBSr0hYLPas='; connect-src 'self' https://i.ibb.co data: blob:; frame-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="base-uri 'none'; object-src 'none'; form-action 'self'; worker-src 'self'; script-src 'sha256-T/jAnmn0cFwbs+Zc1CzLqecHToiMusmBr/DMjyA+ScY=' 'sha256-KFXmN2ZiRForQqMnCuoXS/OA4fXhfBR5X1Ee7KqQs/0='; connect-src 'self' https://i.ibb.co data: blob:; frame-src 'none'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b0d12">
 <meta name="description" content="Усі правила Chernihiv RP українською та російською. Пошук за пунктом, порушенням або покаранням, карта зон і збережені правила.">
@@ -1102,6 +1102,27 @@ body.night-paper #reader #paper .pin-part[aria-pressed=true]{background:#263b54;
 body[data-theme=black]:not([data-view=entry]) :is(.environment,#header,.read-bar){background:#000}
 body[data-theme=black] #kits button:not(:hover){background:#1b1e29;border-color:#353947}
 body[data-theme=black] #library .tools .tabs button[aria-pressed=true]{background:#253b57;border-color:#456185}
+
+/* Keep the page and reading controls on the viewport centre line. */
+@media(min-width:851px){
+ #reader{--page-width:804px;max-width:1496px;width:calc(100% - 48px)}
+ #reader .read-bar,#reader .reading{max-width:var(--page-width);margin-inline:auto}
+ #reader .read-layout{display:block}
+ #reader #tocToggle{display:flex}
+ #reader #toc{display:none;position:fixed;z-index:8;right:max(24px,calc(50% - 402px));width:350px;box-shadow:0 16px 46px #0007}
+ #reader #toc.open{display:flex}
+ #reader #paper :is(p,li){line-height:1.74}
+}
+@media(min-width:1360px){
+ #reader .read-layout{display:grid;grid-template-columns:minmax(0,1fr) var(--page-width) minmax(0,1fr);gap:22px}
+ #reader .reading{grid-column:2;grid-row:1;align-self:start}
+ #reader #tocToggle{display:none}
+ #reader #toc{display:flex;position:sticky;grid-column:1;grid-row:1;right:auto;width:100%;max-width:298px;justify-self:end;box-shadow:none}
+}
+@media(min-width:851px) and (max-width:1359px) and (prefers-reduced-motion:no-preference){
+ body:not(.no-motion) #reader #toc.open{animation:menu-in .2s var(--ease);transform-origin:top right}
+}
+.folder.doc-motion .sheet{transform-origin:50% 0}
 </style>
 <link rel="manifest" href="/app.webmanifest"><link rel="apple-touch-icon" href="/app192.png"></head>
 <body data-view="entry"><nav id="dock" hidden></nav>
@@ -1876,11 +1897,11 @@ function renderArticle(a,section){
 const docMedia=matchMedia('(prefers-reduced-motion: reduce)');
 const canMove=()=>!docMedia.matches&&!winter.still()&&!!Element.prototype.animate;
 const docRuns=new Map();
-function motion(node,frames,duration,delay=0,reverse=false){
+function motion(node,frames,duration,delay=0,reverse=false,curve=easing){
  if(!node||!canMove())return;
  docRuns.get(node)?.cancel();
  node.classList.add('doc-motion');
- const fx=node.animate(frames,{duration,delay,fill:'both',direction:reverse?'reverse':'normal',easing});
+ const fx=node.animate(frames,{duration,delay,fill:'both',direction:reverse?'reverse':'normal',easing:curve});
  docRuns.set(node,fx);
  const done=fx.finished.catch(()=>{}).then(()=>{
   if(docRuns.get(node)!==fx)return;
@@ -1911,12 +1932,21 @@ function folderMotion(tile,reverse=false,geometry=null){
  const paper=tile.querySelector('.sheet'),pocket=tile.querySelector('.pocket');
  const reuse=geometry&&geometry.key===tile.dataset.go;
  const rect=reuse?null:tile.getBoundingClientRect();
- const lift=reuse?geometry.lift:Math.max(32,Math.min(88,rect.height*.42,rect.top-22));
- if(!reverse)launchPoint={key:tile.dataset.go,lift,x:rect.left+rect.width*.56,y:Math.max(12,rect.top+19-lift),width:rect.width*.7,vw:innerWidth,vh:innerHeight};
- const ms=reverse?200:215;
- motion(pocket,[{transform:'perspective(500px) rotateX(0deg)'},{transform:'perspective(500px) rotateX(-24deg) translateY(5px)'}],ms,0,reverse);
- motion(paper,[{transform:'translateY(-6px) rotate(1deg)'},{transform:'translateY(-'+lift+'px) rotate(-6deg)'}],ms,0,reverse);
- return motion(tile,[{transform:'translateY(0) scale(1)'},{transform:'translateY(-3px) scale(.975)'}],ms,0,reverse)
+ const lift=reuse?geometry.lift:Math.max(36,Math.min(100,rect.height*.48,rect.top-52));
+ const side=reuse?geometry.side:Math.max(-1,Math.min(1,(rect.left+rect.width/2-innerWidth/2)/(innerWidth*.44)));
+ const tilt=side*5-1,drift=-side*13;
+ if(!reverse){
+  const w=paper.offsetWidth||rect.width*.67;
+  launchPoint={key:tile.dataset.go,lift,side,
+   x:rect.left+(paper.offsetLeft||rect.width*.24)+w/2+drift,
+   y:Math.max(8,rect.top+(paper.offsetTop||20)-lift-3),
+   width:w,vw:innerWidth,vh:innerHeight}
+ }
+ const from=reverse?'translateY(0) rotate(2deg)':getComputedStyle(paper).transform;
+ const ms=reverse?190:235;
+ motion(pocket,[{transform:'perspective(600px) rotateX(0deg)'},{transform:'perspective(600px) rotateX(-29deg) translateY(4px)'}],ms,0,reverse,'cubic-bezier(.21,.76,.25,1)');
+ motion(paper,[{transform:from},{transform:'translate3d('+drift+'px,-'+lift+'px,0) rotate('+tilt+'deg)'}],ms,0,reverse,'cubic-bezier(.28,.06,.29,1)');
+ return motion(tile,[{transform:'translateY(0) scale(1)'},{transform:'translateY(-3px) scale(.99)'}],ms,0,reverse)
 }
 function documentMotion(reverse=false){
  if(!canMove())return;
@@ -1934,11 +1964,15 @@ function documentMotion(reverse=false){
  sheet.style.transformOrigin='50% '+crop+'px';
  sheet.style.clipPath='inset('+crop+'px 0 max(0px,100% - '+crop+'px - 110vh) 0)';
  sheet.classList.add('flying');
+ // A shallow arc keeps the sheet moving as it clears the folder.
+ const pose=(x,y,angle,k)=>'translate3d('+x+'px,'+y+'px,0) rotate('+angle+'deg) scale('+k+')';
+ const tilt=point.side*5-1;
  const frames=[
-  {transform:'translate3d('+dx+'px,'+dy+'px,0) rotate(-6deg) scale('+scale+')',opacity:.88},
-  {transform:'translate3d(0,0,0) rotate(0deg) scale(1)',opacity:1}
+  {transform:pose(dx,dy,tilt,scale),opacity:.94,easing:'cubic-bezier(.23,.4,.55,.82)'},
+  {transform:pose(dx*.32,dy*.32-Math.min(32,innerHeight*.036),tilt*.36,scale+(1-scale)*.68),opacity:1,offset:.43,easing:'cubic-bezier(.18,.38,.24,1)'},
+  {transform:pose(0,0,0,1),opacity:1}
  ];
- const done=motion(sheet,frames,reverse?320:465,0,reverse);
+ const done=motion(sheet,frames,reverse?325:455,0,reverse,'linear');
  return done.then(()=>{if(!docRuns.has(sheet)){sheet.classList.remove('flying');sheet.style.clipPath=''}})
 }
 function watchPaper(){
@@ -2156,6 +2190,7 @@ function route(){
    if(prepared===s){desk.inert=false;desk.classList.remove('staging')}
    changeView('reader');watchPaper();
    if(canMove()&&!point){
+    if(prepared===s)motion($('reader').querySelector('.read-bar'),[{opacity:0,transform:'translateY(-5px)'},{opacity:1,transform:'none'}],200,140);
     const seal=$('chapter').querySelector('.seal');
     seal.animate([{opacity:0,transform:'rotate(-21deg) scale(1.44)'},{offset:.58,opacity:1,transform:'rotate(-13deg) scale(.94)'},{opacity:.94,transform:'rotate(-13deg) scale(1)'}],{delay:prepared===s?315:175,duration:275,fill:'backwards',easing:'ease-out'})
    }
