@@ -3,12 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="base-uri 'none'; object-src 'none'; form-action 'self'; worker-src 'self'; script-src 'sha256-T/jAnmn0cFwbs+Zc1CzLqecHToiMusmBr/DMjyA+ScY=' 'sha256-dUk5ihgsRc1NLxCXAbizaLnedV6OUSJvfnNjqTngn0Q='; connect-src 'self' https://i.ibb.co data: blob:; frame-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://i.ibb.co; font-src 'self' data:; manifest-src 'self'; media-src 'self' data: blob:; base-uri 'none'; object-src 'none'; form-action 'self'; worker-src 'self'; script-src 'sha256-T/jAnmn0cFwbs+Zc1CzLqecHToiMusmBr/DMjyA+ScY=' 'sha256-C1OeRIgZCPViCoaLgx3OGSVG2bZntrBU5uywX6UHFLo='; connect-src 'self' https://i.ibb.co data: blob:; frame-src 'none'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b0d12">
 <meta name="description" content="Усі правила Chernihiv RP українською та російською. Пошук за пунктом, порушенням або покаранням, карта зон і збережені правила.">
 <meta name="cr-release" content="3.0.9">
 <title>Chernihiv RP · Правила сервера</title>
+<link rel="canonical" href="https://chernihivrp.onrender.com/">
+<meta property="og:title" content="Правила сервера 3.0 · Chernihiv RP">
+<meta property="og:description" content="32 розділи українською та російською. Пошук правил, покарання та карта зон.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 50'%3E%3Crect width='50' height='50' rx='12' fill='%23071c37'/%3E%3Cpath fill='%23a0ecff' d='M39 10H21C6 10 2 40 15 40H32L34 32H20C16 32 18 18 23 18H37Z'/%3E%3C/svg%3E">
 <style>
 body[data-view=entry] :is(#library,#reader,#dock,#top,#lang,#progress),
@@ -1397,7 +1400,7 @@ html:has(#desk.returning){overflow-anchor:none;scroll-behavior:auto}
    <img fetchpriority="low" decoding="async" width="2172" height="724" alt="Chernihiv RP" draggable="false" src="/winter-logo.webp">
    <span class="glint gl1"></span><span class="glint gl2"></span><span class="glint gl3"></span>
   </div>
-  <h1 id="welcome"><span lang="uk">Оберіть мову</span><em>/</em><span lang="ru">Выберите язык</span></h1>
+  <h1 id="welcome"><span lang="uk">Оберіть мову правил</span><em>/</em><span lang="ru">Выберите язык правил</span></h1>
   <div class="choices">
    <button class="choice tilt" type="button" data-lang="uk" lang="uk"><span class="frost"></span><canvas width="270" height="180" aria-hidden="true"></canvas><strong>Українська</strong><i><svg class="ic arrow-right" aria-hidden="true"><use href="#i-arrow-right"/></svg></i></button>
    <button class="choice tilt" type="button" data-lang="ru" lang="ru"><span class="frost"></span><canvas width="270" height="180" aria-hidden="true"></canvas><strong>Русский</strong><i><svg class="ic arrow-right" aria-hidden="true"><use href="#i-arrow-right"/></svg></i></button>
@@ -1508,7 +1511,7 @@ const ui={
  uk:{
   effects:'Ефекти',snow:'Інтенсивність снігу',off:'Вимк.',soft:'Легкий',more:'Густий',glow:'Сяйво',motion:'Рух і 3D-нахил',
   reduced:'У системі ввімкнено зменшення руху.',soundOn:'Увімкнути зимову мелодію',soundOff:'Вимкнути мелодію',soundFail:'Браузер не підтримує звукові ефекти',
-  title:'Правила сервера',lang:'Змінити мову',home:'На початок',placeholder:'Номер пункту, слово або ситуація',clear:'Очистити',all:'Усі розділи',saved:'Збережені',procedureTab:'Процесуальний кодекс і держструктури',mainGroup:'Загальні правила',subpoints:'Підпунктів',filter:'Покарання',any:'Усі покарання',
+  title:'Правила сервера 3.0',lang:'Змінити мову',home:'На початок',placeholder:'Пошук за номером або словом',clear:'Очистити',all:'Усі розділи',saved:'Збережені',procedureTab:'Процесуальний кодекс і держструктури',mainGroup:'Загальні правила',subpoints:'Підпунктів',filter:'Покарання',any:'Усі покарання',
   recents:'Останні запити',found:'Знайдено пунктів',empty:'Нічого не знайдено',hint:'Спробуйте інший запит або зніміть фільтр.',reset:'Скинути пошук',
   noSaved:'Ще немає збережених пунктів',tip:'Натисніть на закладку біля потрібного правила.',add:'Зберегти пункт',del:'Видалити зі збережених',added:'Пункт збережено',removed:'Закладку видалено',
   section:'Розділ',sections:'Розділів',points:'Пунктів',point:'Пункт',part:'Частина',back:'Назад',toc:'Зміст',top:'Нагору',copy:'Скопіювати посилання',copied:'Посилання скопійовано',
@@ -1518,7 +1521,7 @@ const ui={
  ru:{
   effects:'Эффекты',snow:'Интенсивность снега',off:'Выкл.',soft:'Лёгкий',more:'Густой',glow:'Сияние',motion:'Движение и 3D-наклон',
   reduced:'В системе включено уменьшение движения.',soundOn:'Включить зимнюю мелодию',soundOff:'Выключить мелодию',soundFail:'Браузер не поддерживает звуковые эффекты',
-  title:'Правила сервера',lang:'Сменить язык',home:'В начало',placeholder:'Номер пункта, слово или ситуация',clear:'Очистить',all:'Все разделы',saved:'Избранное',procedureTab:'Процессуалка и госструктуры',mainGroup:'Основные правила',subpoints:'Подпунктов',filter:'Наказания',any:'Все наказания',
+  title:'Правила сервера 3.0',lang:'Сменить язык',home:'В начало',placeholder:'Поиск по номеру или слову',clear:'Очистить',all:'Все разделы',saved:'Избранное',procedureTab:'Процессуальный кодекс и госструктуры',mainGroup:'Основные правила',subpoints:'Подпунктов',filter:'Наказания',any:'Все наказания',
   recents:'Недавние запросы',found:'Найдено пунктов',empty:'Ничего не найдено',hint:'Попробуйте другой запрос или снимите фильтр.',reset:'Сбросить поиск',
   noSaved:'В избранном пока пусто',tip:'Нажмите на закладку у нужного правила.',add:'Добавить в избранное',del:'Удалить из избранного',added:'Пункт добавлен в избранное',removed:'Закладка удалена',
   section:'Раздел',sections:'Разделов',points:'Пунктов',point:'Пункт',part:'Часть',back:'Назад',toc:'Содержание',top:'Наверх',copy:'Скопировать ссылку',copied:'Ссылка скопирована',
